@@ -93,7 +93,8 @@ public sealed class SetupEngine
     /// <summary>El catálogo para un juego y una GPU: compatibilidad fundada en la tabla de cada mod y la API del juego.</summary>
     public CatalogItem[] Resolve(GpuArch? arch, string? api, string? ilionVersion)
     {
-        return [.. Catalog.Mods.Select(e =>
+        // El Neural Rendering de ILION solo existe para RDNA 3/4: en otra GPU reconocida no se ofrece (ni desactivado)
+        return [.. Catalog.Mods.Where(e => !(arch is not null && RecipeFor(e) is { NrModels: true } && !Gpu.Fits(e.Archs, arch))).Select(e =>
         {
             var recipe = RecipeFor(e);
             if (recipe is null) return new CatalogItem(e, null, Compat.Informative, Unusable(e), false);
@@ -191,21 +192,17 @@ public sealed class SetupEngine
             // El OptiScaler.ini del nightly solo hace falta si el paquete del motor no trae el suyo (si lo trae, se usa ese y no se descarga nada)
             var groups = new HashSet<string>(baseGroups);
             if (engine.PackageFolder is not { } withIni || !File.Exists(Path.Combine(withIni, "OptiScaler.ini"))) groups.Add("ini");
-            // El runtime NR de lmxxf (760 MB) solo sirve en RDNA 3 y RDNA 4
-            if (groups.Contains("variantes") && arch?.Id is "rdna3" or "rdna4") groups.Add("lmxxf");
             var sources = await Frozen.PrepareAsync(staging, groups, locals, progress, token);
             File.Copy(engine.Dll, Path.Combine(staging, "dxgi.dll"), true);
             if (engine.PackageFolder is { } pkg)
             {
-                // Del paquete del motor: su configuración y lo que ILION trae integrado (escaladores, d4r, runtime NR de lmxxf)
+                // Del paquete del motor: su configuración y lo que ILION trae integrado (escaladores, d4r)
                 if (File.Exists(Path.Combine(pkg, "OptiScaler.ini"))) File.Copy(Path.Combine(pkg, "OptiScaler.ini"), Path.Combine(staging, "OptiScaler.ini"), true);
                 // Lo ya preparado y verificado por el manifiesto no se sobrescribe con la copia del paquete
                 CopyTree(Path.Combine(pkg, "ILION"), Path.Combine(staging, "ILION"), rel => !(LeavesOutD4r(arch) && rel.StartsWith(@"Escaladores\DLSS4", StringComparison.OrdinalIgnoreCase))
                     && !File.Exists(Path.Combine(staging, "ILION", rel)));
                 // Los plugins del paquete (variantes XeMFG Clásica/WMMA, OptiPatcher): su OptiScaler.ini puede elegirlos (XeMfgVariant)
                 CopyTree(Path.Combine(pkg, "OptiScaler", "plugins"), Path.Combine(staging, "OptiScaler", "plugins"), rel => !File.Exists(Path.Combine(staging, "OptiScaler", "plugins", rel)));
-                foreach (var nr in new[] { "LmxxfNrRuntime.dll", "LmxxfNrRuntime.pak" })
-                    if (File.Exists(Path.Combine(pkg, nr)) && arch?.Id is null or "rdna3" or "rdna4") File.Copy(Path.Combine(pkg, nr), Path.Combine(staging, nr), true);
             }
             token.ThrowIfCancellationRequested();
             var package = OptiScalerInstaller.InspectFolder(staging, engine.PackageFolder is null ? "DLL local: " + engine.Dll : "Paquete local: " + engine.PackageFolder);
@@ -223,6 +220,7 @@ public sealed class SetupEngine
             // ---- Fase 2: escribir el motor y la base (operación restaurable), después los mods (lote coordinado)
             progress?.Report(new("OptiScaler ILION", "Instalando", null, null, null, 0, 0, "Copiando la base y el motor al juego"));
             var installed = Installer.Install(gameId, exeDir, package, proxy, null);
+            RetireOldNeuralRendering(exeDir, engine.Version);
             BatchResult? batch = null;
             if (mods.Count > 0)
             {
@@ -270,6 +268,25 @@ public sealed class SetupEngine
         return (missing.Length == 0, [.. notes]);
     }
 
+    /// <summary>Restos de los Neural Rendering anteriores de ILION (runtimes de danielblnc y de lmxxf, hasta ILION 1.5.1). ILION 1.5.2 usa
+    /// solo Mochizuki y no los carga: con 1.5.2 o posterior se borran del juego (el .pak de lmxxf ocupa 760 MB y lleva pesos de NVIDIA, así que
+    /// no se guarda copia). Con un ILION anterior no se toca nada: ese aún los usa.</summary>
+    public static readonly string[] OldNeuralRendering =
+        ["LmxxfNrRuntime.dll", "LmxxfNrRuntime.pak", "dlssnr_amd_pass1.dll", "dlssnr_amd_pass2.dll", "dlssnr_amd_pass3.dll", "dlssnr_on_amd_weights.bin"];
+
+    public static string[] RetireOldNeuralRendering(string exeDir, string? ilionVersion)
+    {
+        if (ilionVersion is null || !char.IsDigit(ilionVersion[0]) || VersionUtil.Compare(ilionVersion, "1.5.2") < 0) return [];
+        var done = new List<string>();
+        foreach (var name in OldNeuralRendering)
+        {
+            var path = Path.Combine(exeDir, name);
+            try { if (File.Exists(path)) { File.SetAttributes(path, FileAttributes.Normal); File.Delete(path); done.Add(name); } }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return [.. done];
+    }
+
     public OperationManifest UpdateEngine(LibraryGame game, string exeDir, OptiScalerInstallation current, EngineSource engine) =>
         Installer.ReplaceBase(GameId(game), exeDir, current.Binary!, engine.Dll);
 
@@ -310,7 +327,7 @@ public sealed class SetupEngine
     // ---------------------------------------------------------------- Actualizar mods
     /// <summary>Mods instalados en este juego cuya versión no es la aprobada ahora. La versión instalada sale del registro de la
     /// operación con la que Setup lo instaló. Sin registro no se ofrece nada: ese archivo puede venir dentro del paquete de ILION
-    /// (runtime NR de lmxxf, HelixSR del paquete) o haberlo puesto el usuario, y «actualizarlo» pisaría algo que Setup no instaló.</summary>
+    /// (HelixSR del paquete) o haberlo puesto el usuario, y «actualizarlo» pisaría algo que Setup no instaló.</summary>
     public ModUpdate[] ModUpdates(LibraryGame game, string exeDir)
     {
         var id = GameId(game);
@@ -383,6 +400,8 @@ public sealed class SetupEngine
                     return new(true, $"{recipe.Name}: {update.Installed} → {update.Approved}. No se pudieron retirar {writes.Count} archivos que ya no usa ({e.Message}); se pueden borrar a mano.", [], [.. kept, .. removed], false, batch);
                 }
         }
+        // Neural Rendering: la carpeta de la versión anterior solo guarda ya lo que ILION enlazó al usarla (sus modelos); fuera
+        if (recipe.NrModels) removed.AddRange(MochiModels.CleanStaleVersions(exeDir));
         return new(true, $"{recipe.Name}: {update.Installed} → {update.Approved}.", [.. removed], [.. kept], false, batch);
     }
 

@@ -10,8 +10,9 @@ namespace Ilion.Client;
 /// <summary>Una regla de la receta: qué se toma del paquete y dónde va, relativo a la carpeta del ejecutable.
 /// «From» es una ruta exacta del paquete o una carpeta terminada en «/**» (todo su contenido, conservando subcarpetas);
 /// si empieza por «*/», la primera carpeta del paquete puede llamarse de cualquier forma (paquetes con la versión en el nombre).
-/// «To» admite {tag} (versión publicada). La primera regla que encaja con un archivo del paquete gana.</summary>
-public sealed record RecipeFile(string From, string To);
+/// «To» admite {tag} (versión publicada). La primera regla que encaja con un archivo del paquete gana.
+/// «All»: la carpeta va entera, también sus .txt y .md (datos que el mod lee, como los idiomas y rutas de Mochizuki).</summary>
+public sealed record RecipeFile(string From, string To, bool All = false);
 
 /// <summary>Mod que CENTRAL sabe instalar con un clic: la receta (misma fórmula que RHI, código propio).
 /// Descarga la última publicación oficial, comprueba su SHA-256, toma solo los archivos que hacen falta, los renombra si
@@ -48,6 +49,8 @@ public sealed record InstallableMod(string Repository, string Name, string Asset
     public ModDependency[] Dependencies { get; init; } = [];
     /// <summary>Parte del mod se construye en el PC con el setup de su autor (HelixSR). Null = se instala tal cual.</summary>
     public AuthorBuild? Build { get; init; }
+    /// <summary>Neural Rendering de ILION (Mochizuki): sus redes se construyen en el PC desde la nvngx_dlssnr.dll del usuario (MochiModels).</summary>
+    public bool NrModels { get; init; }
     /// <summary>Tamaño mínimo del archivo marcador cuando está construido (el del paquete sin preparar es mucho menor).</summary>
     public long BuiltMinSize { get; init; }
     /// <summary>ILION Setup: SHA-256 del paquete aprobado para ILION (manifiesto). Si GitHub publica otro, no se instala.</summary>
@@ -82,7 +85,7 @@ public sealed record InstallableMod(string Repository, string Name, string Asset
                 var prefix = from == "**" ? "" : from[..^2];
                 if (!e.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                 var rest = e[prefix.Length..];
-                if (Regex.IsMatch(rest, @"(^|/)(logs?/|[^/]+\.(md|html|txt|pdb)$)", RegexOptions.IgnoreCase)) return null; // documentación y registros fuera
+                if (!rule.All && Regex.IsMatch(rest, @"(^|/)(logs?/|[^/]+\.(md|html|txt|pdb)$)", RegexOptions.IgnoreCase)) return null; // documentación y registros fuera
                 return Path.Combine(to.TrimEnd('\\', '/', '*'), rest.Replace('/', Path.DirectorySeparatorChar));
             }
             if (e.Equals(from, StringComparison.OrdinalIgnoreCase)) return to;
@@ -124,11 +127,10 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         MinVersion = min, Signer = "Intel Corporation", Official = ComponentRecipe.For(file), Link = "https://github.com/intel/xess/releases",
     };
 
-    /// <summary>DLL de Neural Rendering de NVIDIA. Decisión del usuario (2026-11-12): CENTRAL no la consigue; solo avisa.
-    /// En ILION, el puente AMD ejecuta el runtime elegido (dlssnr_amd_pass1..3 o LmxxfNrRuntime) y no la carga (AmdBridge.cpp);
-    /// la pide solo la ruta de NVIDIA.</summary>
+    /// <summary>DLL de Neural Rendering de NVIDIA para recetas de datos que la nombren («nvidia-dlssnr»): solo avisa, Setup no la descarga.
+    /// El Neural Rendering de ILION (Mochizuki) usa la suya propia, con versión fija: MochiModels.Dll.</summary>
     public static readonly ModDependency DlssNr = new("nvngx_dlssnr.dll", "DLSS Neural Rendering de NVIDIA", "NVIDIA",
-        "Solo hace falta si el registro de ILION la pide: entonces cópiala a mano junto al ejecutable. NVIDIA no la publica suelta en su GitHub; viene con los juegos que traen DLSS Neural Rendering. ILION SETUP no la descarga.")
+        "NVIDIA no la publica suelta en su GitHub; viene con los juegos que traen DLSS Neural Rendering. ILION SETUP no la descarga.")
     {
         Signer = "NVIDIA Corporation", WarnOnly = true, Link = "https://github.com/NVIDIA/DLSS",
     };
@@ -170,7 +172,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Marker = @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll",
             KeepIfPresent = [@"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nr_fg.ini"],
             MinIlion = "1.4.1.1", Slot = "Implementación DLSS FG",
-            Note = "En ILION 1.4.1.1 o posterior: Frame Generation › Implementación DLSS FG = Apex Neural Rendering FG (ruta NVNGX), hasta ×6. Es generación de fotogramas neuronal; no tiene que ver con el Neural Rendering de escalado (runtimes de danielblnc y lmxxf). Beta de Apex Compute. Se conserva tu nr_fg.ini.",
+            Note = "En ILION 1.4.1.1 o posterior: Frame Generation › Implementación DLSS FG = Apex Neural Rendering FG (ruta NVNGX), hasta ×6. Es generación de fotogramas neuronal; no tiene que ver con el Neural Rendering de imagen (Mochizuki). Beta de Apex Compute. Se conserva tu nr_fg.ini.",
         },
         new("dashdogy/MFG-Unlocker", "MFG-Unlocker", @"^MFGUnlocker-.*\.zip$", @"OptiScaler\plugins\XeMFG\dashdogy-<versión>\MFGUnlocker.asi", false,
             [new("MFGUnlocker.dll", @"OptiScaler\plugins\XeMFG\dashdogy-{tag}\MFGUnlocker.asi"), // el cargador de ILION busca un .asi en la carpeta de la variante
@@ -248,25 +250,20 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Note = "En ILION: Frame Generation › Implementación DLSS FG = NVIDIA FG Lite (HelixSR). Solo AMD. Es la 2.0.0: la 3.x ya no trae Frame Generation. " +
                    "La red y el Frame Generation se construyen en tu PC con el setup oficial de HelixSR a partir de las DLL de NVIDIA (DLSS 310.7.0, DLSS FG 310.3 y 310.9.16 y el núcleo NGX), descargadas de NVIDIA y comprobadas por SHA-256. Tarda varios minutos la primera vez. No toca ningún juego.",
         },
-        // Neural Rendering: los dos runtimes que ILION ya integra, de publicaciones fijas de AMDNR, junto a la DLL de ILION
-        new("3zwr1/AMD-NR---OptiScaler", "Runtime NR de danielblnc", @"^v0\.6\.0-Runtime\.zip$", "dlssnr_amd_pass1..3.dll + dlssnr_on_amd_weights.bin", true,
-            [new("dlssnr_amd_pass1.dll", "dlssnr_amd_pass1.dll"), new("dlssnr_amd_pass2.dll", "dlssnr_amd_pass2.dll"), new("dlssnr_amd_pass3.dll", "dlssnr_amd_pass3.dll"),
-             new("dlssnr_on_amd_weights.bin", "dlssnr_on_amd_weights.bin")])
+        // Neural Rendering de ILION 1.5.2 o posterior: Mochizuki (DLSSNR-AMD de mochizuki0323, MIT). El paquete lo publica ILION en su GitHub con
+        // solo archivos MIT (plugin, datos, herramienta de extracción y diferencias de pesos): ILION\NR\Mochizuki\<versión>\ y modelos\.
+        // Las redes de NVIDIA se sacan en el PC de la nvngx_dlssnr.dll del usuario (MochiModels). Una versión nueva de Mochizuki = otro
+        // paquete aprobado en el catálogo firmado (su carpeta de versión va dentro): ILION elige la más reciente, sin recompilar nada
+        new("ENE4S/Optiscaler-ILION", "Neural Rendering (Mochizuki)", @"^ILION-NR-Mochizuki-[\w.\-]+\.zip$", @"ILION\NR\Mochizuki\<versión>\ y ILION\NR\Mochizuki\Modelos\", true,
+            [new("ILION/NR/Mochizuki/**", @"ILION\NR\Mochizuki", All: true)])
         {
-            Tag = "Alpha0.3.5.6", Catalog = "danielblnc/DLSS-NR-on-AMD",
-            Required = ["dlssnr_amd_pass1.dll", "dlssnr_amd_pass2.dll", "dlssnr_amd_pass3.dll", "dlssnr_on_amd_weights.bin"],
-            Marker = "dlssnr_amd_pass1.dll",
-            Note = "Runtime 0.6.0 de danielblnc (el que usa ILION), del paquete de AMDNR. Va junto a la DLL de ILION. No instales su setup.exe ni su dxgi/version/winhttp.",
-            Dependencies = [DlssNr], Slot = "Runtime de Neural Rendering",
-        },
-        new("3zwr1/AMD-NR---OptiScaler", "Runtime NR de lmxxf", @"^AMDNR-lmxxf-0\.3\.5\.8R2\.zip$", "LmxxfNrRuntime.dll + LmxxfNrRuntime.pak", true,
-            [new("LmxxfNrRuntime.dll", "LmxxfNrRuntime.dll"), new("LmxxfNrRuntime.pak", "LmxxfNrRuntime.pak")])
-        {
-            Tag = "Alpha0.3.5.8R2", Catalog = "lmxxf/dlss5-on-amd-9070xt-porting",
-            Required = ["LmxxfNrRuntime.dll", "LmxxfNrRuntime.pak"],
-            Marker = "LmxxfNrRuntime.dll",
-            Note = "Runtime de lmxxf del paquete de AMDNR. Va junto a la DLL de ILION. RX 9000 completo; en RX 7000 ILION usa su modo Fast.",
-            Dependencies = [DlssNr], Slot = "Runtime de Neural Rendering",
+            Catalog = "mochizuki0323/DLSSNR-AMD",
+            Required = [@"ILION\NR\Mochizuki\Modelos\CC_SMALL_FP8_OPTIMIZED.bin", @"ILION\NR\Mochizuki\Modelos\CC_SMALL_FP8.bin"],
+            Marker = @"ILION\NR\Mochizuki\Modelos\CC_SMALL_FP8_OPTIMIZED.bin",
+            Archs = ["rdna4", "rdna3"], MinIlion = "1.5.2", NrModels = true, Slot = "Neural Rendering",
+            Note = "IMPORTANTE: necesita el archivo oficial de NVIDIA nvngx_dlssnr.dll 310.9.16, que debes tener previamente (Setup no lo descarga ni lo incluye). " +
+                   "En ILION 1.5.2 o posterior: Mejoras › Neural Rendering (o F6 en el juego). Solo AMD RX 7000 y RX 9000, DirectX 12. Queda apagado: actívalo tú. " +
+                   "Sus redes se construyen una vez en tu PC a partir de la nvngx_dlssnr.dll 310.9.16 de NVIDIA (la traen los juegos con DLSS Neural Rendering); Setup la busca en tus juegos o te la pide.",
         },
     ];
 
@@ -280,7 +277,6 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
     /// <summary>Proyectos cuyo trabajo ya va dentro de ILION o de su paquete (se ven en el catálogo, pero no hay nada que instalar aparte).</summary>
     public static readonly Dictionary<string, string> Integrated = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["3zwr1/AMD-NR---OptiScaler"] = "El puente AMD de Neural Rendering va dentro de ILION. Desde aquí solo se instalan los runtimes que usa (danielblnc y lmxxf).",
         ["countervolts/d4r"] = "d4r (DLSS en AMD RDNA 3 y RDNA 4) va en el paquete de ILION, en d4r\\ e ILION\\Escaladores\\DLSS4\\.",
         ["optiscaler/fakenvapi"] = "fakenvapi (Anti-Lag 2 y XeLL en GPU que no son NVIDIA) viene con OptiScaler y con el paquete de ILION.",
         ["dashdogy/OptiScaler"] = "El puente Vulkan → D3D12 de XeFG de este fork está integrado en ILION (XeMFG en Vulkan).",
@@ -413,6 +409,26 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         var log = await AuthorBuilder.BuildAsync(http, root, build, progress, token);
         File.WriteAllText(ready, log);
         var files = Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(built, f)).Where(f => f != ".listo").ToArray();
+        return new(download.Tag, built, files);
+    }
+
+    /// <summary>Neural Rendering (Mochizuki): una copia del paquete en la caché (enlaces duros) con las redes construidas en este PC en
+    /// ILION\NR\Mochizuki\Modelos. Comprueba antes que el paquete traiga una sola carpeta de versión con su plugin.</summary>
+    public async Task<ModDownload> PrepareNrModelsAsync(ModDownload download, string exeDir, IEnumerable<string> gameRoots, IProgress<string>? progress, CancellationToken token)
+    {
+        var versions = download.Files.Select(f => f.Replace('\\', '/'))
+            .Where(f => Regex.IsMatch(f, @"^ILION/NR/Mochizuki/[^/]+/dlssnr-amd\.asi$", RegexOptions.IgnoreCase)).ToArray();
+        if (versions.Length != 1) throw new InvalidDataException("El paquete de Neural Rendering debe traer exactamente una carpeta de versión de Mochizuki con su dlssnr-amd.asi.");
+        var built = Path.Combine(Path.GetDirectoryName(download.Folder)!, "con-redes");
+        if (Directory.Exists(built)) Directory.Delete(built, true);
+        foreach (var f in download.Files)
+        {
+            var to = Path.Combine(built, f);
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            if (!NativeLinks.CreateHardLinkW(to, Path.Combine(download.Folder, f), IntPtr.Zero)) File.Copy(Path.Combine(download.Folder, f), to);
+        }
+        await MochiModels.BuildAsync(built, dataDirectory, exeDir, gameRoots, progress, token);
+        var files = Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(built, f)).ToArray();
         return new(download.Tag, built, files);
     }
 

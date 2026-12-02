@@ -9,6 +9,8 @@ using Ilion.Setup;
 var lab = Path.GetFullPath(args[0]);
 var reference = Path.GetFullPath(args[1]);
 var noNetwork = args.Contains("--sin-red");
+// La versión de Setup que se prueba (la ventana la toma de su ensamblado): sin ella, las entradas con «setupMinimo» no tendrían receta
+SetupEngine.SetupVersion = System.Xml.Linq.XDocument.Load(Path.Combine(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..")), "Setup", "Setup.csproj")).Descendants("Version").First().Value;
 var fuente = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
 var fails = 0; var count = 0;
 void Check(bool ok, string what) { count++; Console.WriteLine($"[{(ok ? "OK" : "FALLO")}] {what}"); if (!ok) fails++; }
@@ -56,6 +58,17 @@ if (Array.IndexOf(args, "--reparar") is var ri and > 0)
     return 0;
 }
 
+// Diagnóstico: Setup.Tests <lab> <paquete> --nr-delta <red-de-NVIDIA.bin> <diferencias.delta> <sha256-esperado> → comprueba el puerto de
+// delta_weights de Mochizuki (las redes «Optimized» se construyen en el PC del usuario y deben salir idénticas bit a bit)
+if (Array.IndexOf(args, "--nr-delta") is var di and > 0)
+{
+    var built = MochiModels.ApplyDelta(File.ReadAllBytes(args[di + 1]), File.ReadAllBytes(args[di + 2]));
+    var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(built));
+    var ok = sha.Equals(args[di + 3], StringComparison.OrdinalIgnoreCase);
+    Console.WriteLine($"[{(ok ? "OK" : "FALLO")}] {Path.GetFileName(args[di + 2])}: {built.Length} bytes, SHA {sha}");
+    return ok ? 0 : 1;
+}
+
 // Diagnóstico: Setup.Tests <lab> <paquete> --firmas <carpeta> → descarga los manifiestos publicados en GitHub y dice si su firma es válida
 if (Array.IndexOf(args, "--firmas") is var fi and > 0)
 {
@@ -76,7 +89,7 @@ if (Array.IndexOf(args, "--lote") is var li and > 0)
     if (Directory.Exists(loteRoot)) Directory.Delete(loteRoot, true);
     var loteDir = Directory.CreateDirectory(Path.Combine(loteRoot, "bin", "x64")).FullName;
     var loteExe = Path.Combine(loteDir, "JuegoLote.exe");
-    File.Copy(Path.Combine(reference, "OptiScaler", "plugins", "OptiPatcher.asi"), loteExe);
+    File.Copy(Path.Combine(reference, File.Exists(Path.Combine(reference, "OptiScaler", "plugins", "OptiPatcher.asi")) ? @"OptiScaler\plugins\OptiPatcher.asi" : "dxgi.dll"), loteExe); // cualquier PE sirve de «juego»
     var loteManual = new ManualSource(Path.Combine(loteData, "manual-lote.json"));
     loteManual.Add(loteExe);
     var loteGame = loteManual.Scan().Games.Single(x => x.Executable == loteExe);
@@ -89,6 +102,20 @@ if (Array.IndexOf(args, "--lote") is var li and > 0)
     foreach (var (mod, why) in r.Mods?.Failed ?? []) Console.WriteLine($"FALLO: {mod}: {why}");
     foreach (var p in r.Mods?.Pending ?? []) Console.WriteLine($"PENDIENTE: {p}");
     // --quitar: cada mod instalado se quita solo («Mods instalados › Quitar»): no deben quedar sus archivos ni carpetas vacías
+    // --simular-ilion: lo que ILION 1.5.2 crea al usar el Neural Rendering (enlace del juego, ajustes, registro, redes enlazadas, marca)
+    var nrRoot = Path.Combine(loteDir, "ILION", "NR", "Mochizuki");
+    if (args.Contains("--simular-ilion") && Directory.Exists(nrRoot))
+    {
+        var ver = Directory.EnumerateDirectories(nrRoot).First(v => File.Exists(Path.Combine(v, "dlssnr-amd.asi")));
+        foreach (var bin in Directory.EnumerateFiles(Path.Combine(nrRoot, "Modelos"), "*.bin"))
+            NativeLinksTest.CreateHardLinkW(Path.Combine(ver, "dlssnr-amd", Path.GetFileName(bin)), bin, IntPtr.Zero);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Path.Combine(loteDir, "dlssnr-amd")}\" \"{Path.Combine(ver, "dlssnr-amd")}\"")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!.WaitForExit(); // la misma unión que crea ILION
+        File.WriteAllText(Path.Combine(loteDir, "dlssnr-amd.ini"), "[RenoDX]\nNeuralUplift=0\n");
+        File.WriteAllText(Path.Combine(loteDir, "dlssnr-amd.log"), "registro\n");
+        File.WriteAllText(Path.Combine(nrRoot, "ilion-configurado.txt"), "x");
+        Console.WriteLine($"SIMULADO: enlace, ini, log, marca y {Directory.EnumerateFiles(Path.Combine(ver, "dlssnr-amd"), "*.bin").Count()} redes enlazadas en {Path.GetFileName(ver)}");
+    }
     if (args.Contains("--quitar"))
     {
         var gid = SetupEngine.GameId(loteGame);
@@ -104,6 +131,25 @@ if (Array.IndexOf(args, "--lote") is var li and > 0)
             foreach (var d in emptyDirs) Console.WriteLine($"   vacía: {Path.GetRelativePath(loteDir, d)}");
         }
         Console.WriteLine($"ILION sigue: {File.Exists(Path.Combine(loteDir, "dxgi.dll"))} · plugins: {Directory.Exists(Path.Combine(loteDir, "OptiScaler", "plugins"))}");
+        if (args.Contains("--simular-ilion"))
+        {
+            // Tras una actualización: la versión vieja ya sin plugin, con las redes que ILION enlazó y el enlace del juego apuntándola
+            var stale = Directory.CreateDirectory(Path.Combine(nrRoot, "0.0.9", "dlssnr-amd")).FullName;
+            var keep = Directory.CreateDirectory(Path.Combine(nrRoot, "0.1.0", "dlssnr-amd")).FullName;
+            File.WriteAllText(Path.Combine(nrRoot, "0.1.0", "dlssnr-amd.asi"), "plugin");
+            File.WriteAllText(Path.Combine(stale, "CC_SMALL_FP8.bin"), "red");
+            File.WriteAllText(Path.Combine(keep, "CC_SMALL_FP8.bin"), "red");
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Path.Combine(loteDir, "dlssnr-amd")}\" \"{stale}\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!.WaitForExit();
+            var cleaned = MochiModels.CleanStaleVersions(loteDir);
+            Console.WriteLine($"LIMPIEZA TRAS ACTUALIZAR: {string.Join(", ", cleaned)} · vieja borrada {!Directory.Exists(Path.Combine(nrRoot, "0.0.9"))} · actual intacta {File.Exists(Path.Combine(keep, "CC_SMALL_FP8.bin"))} · enlace retirado {!Directory.Exists(Path.Combine(loteDir, "dlssnr-amd"))}");
+            Directory.Delete(nrRoot, true);
+            // Restos de los Neural Rendering anteriores: con ILION 1.5.1 se dejan (aún los usa); con 1.5.2 se borran
+            foreach (var old in SetupEngine.OldNeuralRendering) File.WriteAllText(Path.Combine(loteDir, old), "viejo");
+            var with151 = SetupEngine.RetireOldNeuralRendering(loteDir, "1.5.1");
+            var with152 = SetupEngine.RetireOldNeuralRendering(loteDir, "1.5.2");
+            Console.WriteLine($"NR ANTERIOR: con 1.5.1 se retiran {with151.Length} · con 1.5.2 se retiran {with152.Length}/{SetupEngine.OldNeuralRendering.Length} · quedan {SetupEngine.OldNeuralRendering.Count(o => File.Exists(Path.Combine(loteDir, o)))}");
+        }
     }
     return 0;
 }
@@ -179,8 +225,9 @@ Check(vk.Single(i => i.Entry.Id == "xmx").Compat == Compat.Incompatible && !vk.A
 Check(engine.Resolve(rtx30, "DirectX 12", "1.4.1.2 beta").Single(i => i.Entry.Id == "sm86").Compat == Compat.Warning
       && engine.Resolve(rdna3, "DirectX 12", "1.4.1").Single(i => i.Entry.Id == "fakemichau").Compat == Compat.Incompatible, "RTX 30: SM86 disponible (sin verificar); con ILION 1.4.1, DLSSG-XeFG se bloquea (necesita 1.4.1.2)");
 Check(catalog.Mods.Select(m => m.Id).Distinct().Count() == catalog.Mods.Length && catalog.Mods.Where(m => m.Recipe is not null).All(m => m.Sha256?.Length == 64 && m.Version is not null)
-      && !catalog.Mods.Any(m => m.Name.Contains("Nightly", StringComparison.OrdinalIgnoreCase) || m.Name.Contains("Ray R", StringComparison.OrdinalIgnoreCase)),
-    "Catálogo: sin repetidos, cada mod instalable con versión y SHA-256 aprobados, sin Nightly ni Ray Reconstruction");
+      && !catalog.Mods.Any(m => m.Name.Contains("Nightly", StringComparison.OrdinalIgnoreCase))
+      && !catalog.Mods.Any(m => m.Id is "nr-daniel" or "lmxxf" or "amdnr") && catalog.Mods.Any(m => m.Id == "nr-mochizuki"),
+    "Catálogo: sin repetidos, cada mod instalable con versión y SHA-256 aprobados, sin Nightly; Neural Rendering solo Mochizuki");
 
 // ---------------------------------------------------------------- 3. Juegos
 var scan = LibraryDiscovery.Scan(WindowsLibraryLocations.DefaultSources());
@@ -200,7 +247,7 @@ var clean = Snap(gameRoot);
 
 // ---------------------------------------------------------------- 4. Instalación nueva
 var src = engine.InspectEngine(reference);
-Check(src.Problem is null && src.Approved && src.Version.StartsWith("1.4.1.2"), $"Motor desde el paquete local: ILION {src.Version}, aprobado");
+Check(src.Problem is null && src.Approved && src.Version == baseManifest.Engine.Version, $"Motor desde el paquete local: ILION {src.Version}, aprobado");
 var picks = new[] { "xmx", "mfg-unlocker", "fakemichau", "helix19" }.Select(id => new BatchRequest(SetupEngine.RecipeFor(catalog.Mods.Single(m => m.Id == id))!)).ToList();
 // Cancelación en la preparación: nada escrito
 using (var cts = new CancellationTokenSource())
@@ -236,17 +283,17 @@ Check(ComponentUpdateService.Sha256(Path.Combine(exeDir, "dxgi.dll")) == baseMan
 Check(engine.Frozen.Verify(exeDir, new HashSet<string> { "streamline" }).All(c => c.State == BaseState.Ok), "Base del juego idéntica a la congelada (incluida Streamline)");
 Check(result.Mods is { } mr && mr.Installed.Length == 4 && mr.Failed.Length == 0, "Mods del lote instalados: " + string.Join(", ", result.Mods?.Installed ?? []));
 Check(picks.All(p => ModRequirements.Missing(p.Mod, exeDir).Length == 0), "Todos completos (XMX con su propia libxess_fg: prefiere la 1.3.4 firmada del paquete local)");
-Check(File.Exists(Path.Combine(exeDir, "ILION", "Escaladores", "HelixSR", "helix1.9", "helixsr_upscaler.dll")) && File.Exists(Path.Combine(exeDir, "LmxxfNrRuntime.dll"))
+Check(File.Exists(Path.Combine(exeDir, "ILION", "Escaladores", "HelixSR", "helix1.9", "helixsr_upscaler.dll")) && !File.Exists(Path.Combine(exeDir, "LmxxfNrRuntime.dll"))
       && Directory.Exists(Path.Combine(exeDir, "ILION", "Escaladores", "DLSS4")) && File.Exists(Path.Combine(exeDir, "OptiScaler", "plugins", "XeMFG", "Clasica", "XeFGUnlock.asi")),
-    "Del paquete: ILION\\ (d4r en RDNA 3), runtime NR de lmxxf y variantes XeMFG");
+    "Del paquete: ILION\\ (d4r en RDNA 3) y variantes XeMFG; sin el runtime NR de lmxxf (retirado en ILION 1.5.2)");
 Check(File.ReadAllText(Path.Combine(exeDir, "partida-del-usuario.sav")) == "mío", "Archivos del usuario intactos");
 Check(stages.All(s => s.Fraction is null or (>= 0 and <= 1)) && stages.Any(s => s.Stage == "Instalando"), "Progreso: etapas reales, porcentajes siempre entre 0 y 100");
 var again = await engine.NewInstallAsync(game, exeDir, src, "dxgi.dll", new HashSet<string>(), [], rdna3, [], null, default);
 Check(again.Error?.Contains("Actualizar") == true, "Una segunda instalación nueva en el mismo juego se rechaza y remite a Actualizar");
 
-var variants = engine.Frozen.Verify(exeDir, new HashSet<string> { "variantes", "lmxxf" }).Where(c => FrozenBase.Group(c.File) is "variantes" or "lmxxf").ToArray();
-Check(variants.Length == 11 && variants.All(c => c.State == BaseState.Ok),
-    $"Variantes de ILION instaladas y verificadas: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA, OptiPatcher v0.42, Instalar_ReShade.bat y runtime lmxxf ({variants.Count(c => c.State == BaseState.Ok)}/{variants.Length})");
+var variants = engine.Frozen.Verify(exeDir, new HashSet<string> { "variantes" }).Where(c => FrozenBase.Group(c.File) is "variantes").ToArray();
+Check(variants.Length == 9 && variants.All(c => c.State == BaseState.Ok),
+    $"Variantes de ILION instaladas y verificadas: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA, OptiPatcher v0.42 e Instalar_ReShade.bat ({variants.Count(c => c.State == BaseState.Ok)}/{variants.Length})");
 
 // ---------------------------------------------------------------- 4b. Motor desde la publicación oficial de GitHub + DLSS 4 local
 {
@@ -255,7 +302,7 @@ Check(variants.Length == 11 && variants.All(c => c.State == BaseState.Ok),
     var downloaded = await engine.DownloadEngineAsync([], null, default);
     var iniSha = baseManifest.Files.Single(f => f.GroupName == "motor" && f.Destination == "OptiScaler.ini").Sha256;
     Check(downloaded.Approved && downloaded.PackageFolder is { } mf && ComponentUpdateService.Sha256(Path.Combine(mf, "OptiScaler.ini")) == iniSha,
-        "Descarga real de ilion-v1.4.1.2-beta: dxgi.dll e INI con su SHA-256");
+        $"Descarga real de ILION {baseManifest.Engine.Version}: dxgi.dll e INI con su SHA-256");
     var gitRoot = Path.Combine(lab, "JuegoGitHub");
     if (Directory.Exists(gitRoot)) Directory.Delete(gitRoot, true);
     var gitDir = Directory.CreateDirectory(Path.Combine(gitRoot, "Binaries", "Win64")).FullName;
@@ -330,7 +377,7 @@ var leftovers = Snap(gameRoot).Except(clean).ToArray();
 Check(Snap(gameRoot).SequenceEqual(clean), "Restaurar el lote y desinstalar: el juego queda byte a byte como antes" + (leftovers.Length > 0 ? " · sobran: " + string.Join(", ", leftovers.Take(5)) : ""));
 
 // ---------------------------------------------------------------- 8b. Versión mostrada y manifiestos de GitHub
-Check(OptiScalerInstaller.PublicVersion(Path.Combine(reference, "dxgi.dll")) == "1.4.1.2 beta", $"Versión del motor: «{OptiScalerInstaller.PublicVersion(Path.Combine(reference, "dxgi.dll"))}» (sin etiquetas añadidas)");
+Check(OptiScalerInstaller.PublicVersion(Path.Combine(reference, "dxgi.dll")) == baseManifest.Engine.Version, $"Versión del motor: «{OptiScalerInstaller.PublicVersion(Path.Combine(reference, "dxgi.dll"))}» (sin etiquetas añadidas)");
 if (!noNetwork)
 {
     var remoteDir = Path.Combine(lab, "ManifiestosGitHub");
@@ -428,8 +475,8 @@ if (!noNetwork)
     var b19 = catalog with { Mods = [.. catalog.Mods.Select(m => m.Id == "anr" ? m with { Version = "FG-V.B19", Sha256 = "70107373e0f9744875fcbb7f46133432202ce7f132fdfff14259b8a85fba3f13", Asset = "anr-fg-V.B19-addon.zip" } : m)] };
     var newEngine = new SetupEngine(upData, http, baseManifest, b19);
     var pending = newEngine.ModUpdates(upGame, upDir);
-    Check(first.Installed.Length == 1 && oldEngine.ModUpdates(upGame, upDir).Length == 0 && pending.Length == 1 && pending[0].Installed == "FG-V.B15" && pending[0].Approved == "FG-V.B19",
-        "Actualizaciones: con la versión aprobada no hay aviso; al aprobarse otra, el juego la ofrece (FG-V.B15 → FG-V.B19)");
+    Check(first.Installed.Length == 1 && oldEngine.ModUpdates(upGame, upDir).Length == 0 && pending.Length == 1 && pending[0].Installed == anrEntry.Version && pending[0].Approved == "FG-V.B19",
+        $"Actualizaciones: con la versión aprobada no hay aviso; al aprobarse otra, el juego la ofrece ({anrEntry.Version} → FG-V.B19)");
     var up = await newEngine.UpdateModAsync(upGame, upDir, pending[0], [], null, default);
     Check(up.Ok && ComponentUpdateService.Sha256(dlssg) != shaB15 && newEngine.ModUpdates(upGame, upDir).Length == 0
           && File.ReadAllText(Path.Combine(upDir, @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nr_fg.ini")) == "ajuste del usuario",
@@ -534,3 +581,9 @@ internal sealed class NoNetwork : HttpMessageHandler
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => throw new HttpRequestException("Sin conexión (prueba).");
 }
 internal sealed class Sync<T>(Action<T> report) : IProgress<T> { public void Report(T value) { lock (this) report(value); } }
+
+internal static class NativeLinksTest
+{
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    internal static extern bool CreateHardLinkW(string link, string target, IntPtr security);
+}

@@ -18,7 +18,7 @@ public sealed class FrozenBase(HttpClient http, string dataDirectory, BaseManife
 
     /// <summary>Grupos opcionales: «streamline» (DLL de NVIDIA para entradas DLSS) y «agility» (D3D12Core para FsrAgilitySDKUpgrade).</summary>
     public static string Group(BaseFile f) =>
-        f.GroupName is { Length: > 0 } g ? g // «motor» (ILION publicado), «variantes» (FSR 4, XeMFG, OptiPatcher), «lmxxf» (runtime NR)
+        f.GroupName is { Length: > 0 } g ? g // «motor» (ILION publicado), «variantes» (FSR 4, XeMFG, OptiPatcher)
         : f.Destination.StartsWith(@"OptiScaler\streamline\", StringComparison.OrdinalIgnoreCase) ? "streamline"
         : f.Destination.StartsWith(@"Licenses\", StringComparison.OrdinalIgnoreCase) ? "docs" // el instalador de OptiScaler no copia .txt ni .md al juego
         : f.Destination.Equals("OptiScaler.ini", StringComparison.OrdinalIgnoreCase) ? "ini"   // solo si el motor no trae la suya
@@ -158,7 +158,6 @@ public sealed class FrozenBase(HttpClient http, string dataDirectory, BaseManife
         if (Directory.Exists(Path.Combine(exeDir, "OptiScaler", "streamline"))) groups.Add("streamline");
         if (File.Exists(Path.Combine(exeDir, "OptiScaler", "D3D12_OptiScaler", "D3D12Core.dll"))) groups.Add("agility");
         if (Directory.Exists(Path.Combine(exeDir, "ILION", "Escaladores", "FSR4"))) groups.Add("variantes");
-        if (File.Exists(Path.Combine(exeDir, "LmxxfNrRuntime.dll"))) groups.Add("lmxxf");
         return groups;
     }
 }

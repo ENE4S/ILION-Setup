@@ -54,6 +54,12 @@ public partial class MainWindow : Window
         LanguagePick.SelectedIndex = Lang.Current;
         Lang.Changed += () => { if (IsLoaded && !busy) ShowMode(); };
         SetupEngine.SetupVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.0";
+        // Neural Rendering (Mochizuki): si su nvngx_dlssnr.dll no está en el PC, se pide (la instalación corre en otro hilo)
+        Ilion.Client.MochiModels.AskForDll = question => Dispatcher.Invoke(() =>
+        {
+            var dialog = new OpenFileDialog { Title = question, Filter = "nvngx_dlssnr.dll|nvngx_dlssnr.dll|Biblioteca (*.dll)|*.dll" };
+            return dialog.ShowDialog(this) == true ? dialog.FileName : null;
+        });
         Title = "ILION SETUP " + SetupEngine.SetupVersion;
         SetupVersionLabel.Text = "v" + SetupEngine.SetupVersion;
         http.DefaultRequestHeaders.UserAgent.ParseAdd("ILION-Setup/" + SetupEngine.SetupVersion);
@@ -376,7 +382,7 @@ public partial class MainWindow : Window
         ag.Checked += (_, _) => withAgility = true; ag.Unchecked += (_, _) => withAgility = false; adv.Children.Add(ag);
         var oa = new CheckBox { Style = Ui.S("Check"), Content = "Permitir mods que su autor no indica para mi arquitectura (bajo mi responsabilidad)", IsChecked = allowOtherArch, Margin = new Thickness(0, 8, 0, 0) };
         oa.Checked += (_, _) => { allowOtherArch = true; ShowMode(); }; oa.Unchecked += (_, _) => { allowOtherArch = false; ShowMode(); }; adv.Children.Add(oa);
-        var va = new CheckBox { Style = Ui.S("Check"), Content = "Variantes de ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA, OptiPatcher y runtime NR de lmxxf (RDNA 3/4, 760 MB)", IsChecked = withVariants, Margin = new Thickness(0, 8, 0, 0) };
+        var va = new CheckBox { Style = Ui.S("Check"), Content = "Variantes de ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA y OptiPatcher", IsChecked = withVariants, Margin = new Thickness(0, 8, 0, 0) };
         va.Checked += (_, _) => withVariants = true; va.Unchecked += (_, _) => withVariants = false; adv.Children.Add(va);
         adv.Children.Add(Dlss4Box(() => ShowMode()));
         Page.Children.Add(Section("6 · OPCIONES AVANZADAS", adv));
@@ -484,7 +490,7 @@ public partial class MainWindow : Window
             line.Children.Add(Lamp(Level.Ok));
             line.Children.Add(Note($"OptiScaler ILION {engineSource.Version} · se descarga de github.com/ENE4S/Optiscaler-ILION y se comprueba por SHA-256 ({engine.Base.Engine.Sha256[..12]}…).", Level.Ok));
             box.Children.Add(line);
-            box.Children.Add(Note("Con ILION se instalan también sus variantes (FSR 4 oficial, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Clásica y WMMA; OptiPatcher) y, en RDNA 3/4, el runtime NR de lmxxf. Paquete o DLL local: «Paquete…» o «DLL…».", null, 12.5));
+            box.Children.Add(Note("Con ILION se instalan también sus variantes (FSR 4 oficial, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Clásica y WMMA; OptiPatcher). Paquete o DLL local: «Paquete…» o «DLL…».", null, 12.5));
         }
         else if (engineSource.Problem is { } p) box.Children.Add(Note(p, Level.Error));
         else
@@ -498,7 +504,7 @@ public partial class MainWindow : Window
             box.Children.Add(line);
             box.Children.Add(Note(engineSource.PackageFolder is null
                 ? "DLL suelta: se usa la configuración oficial de OptiScaler (ILION completa sus claves al guardar) y no se añaden las carpetas propias del paquete."
-                : "Paquete completo: del paquete se toman la DLL, su OptiScaler.ini, ILION\\ (escaladores, d4r), sus plugins (variantes XeMFG, OptiPatcher) y el runtime NR de lmxxf. Los mods se eligen abajo.", null, 12.5));
+                : "Paquete completo: del paquete se toman la DLL, su OptiScaler.ini, ILION\\ (escaladores, d4r) y sus plugins (variantes XeMFG, OptiPatcher). Los mods se eligen abajo.", null, 12.5));
         }
         return box;
     }
@@ -581,11 +587,11 @@ public partial class MainWindow : Window
         if (!src.Approved) notes.Add($"La DLL de ILION elegida ({src.Version}) no es la aprobada para esta base: compatibilidad no verificada.");
         foreach (var i in ModBatch.Analyze(requests, exeDir)) notes.Add((i.Blocking ? "No se instala " : "") + i.Mod + ": " + i.Message);
         foreach (var r in requests.Where(r => r.Proxy is not null)) notes.Add($"{r.Mod.Name} se carga como {r.Proxy}.");
-        if (NrWarning([.. requests.Select(r => r.Mod.Name), .. withVariants && gpu?.Arch?.Id is "rdna3" or "rdna4" ? ["runtime NR de lmxxf"] : Array.Empty<string>()]) is { } nr) notes.Add(nr);
+        if (NrWarning(requests.Select(r => r.Mod.Name)) is { } nr) notes.Add(nr);
         if (dlss4Folder is not null) notes.Add("DLSS 4 Modelo K se copia desde tu carpeta local (instalación local).");
         notes.Add("Antes de escribir se guarda una copia de todo lo que se sustituya; ningún archivo del juego se sobrescribe. Todo se puede restaurar desde «Verificar y reparar».");
         var lines = new List<(string, string)> { ("Juego", game.Name), ("Carpeta", exeDir), ("Base", $"OptiScaler f6f75dd (+ FidelityFX 2.4.0{(withStreamline ? ", Streamline 2.14.16" : "")})"),
-            ("Motor", $"OptiScaler ILION {src.Version} como {proxy}" + (src.Remote ? " (GitHub oficial)" : "")), ("Variantes", withVariants ? "FSR 4, XeMFG, OptiPatcher" + (gpu?.Arch?.Id is "rdna3" or "rdna4" ? ", runtime NR lmxxf" : "") : "no"), ("DLSS 4 local", dlss4Folder is null ? "no" : "sí"), ("Mods", requests.Count == 0 ? "ninguno" : string.Join(", ", requests.Select(r => r.Mod.Name))) };
+            ("Motor", $"OptiScaler ILION {src.Version} como {proxy}" + (src.Remote ? " (GitHub oficial)" : "")), ("Variantes", withVariants ? "FSR 4, XeMFG, OptiPatcher" : "no"), ("DLSS 4 local", dlss4Folder is null ? "no" : "sí"), ("Mods", requests.Count == 0 ? "ninguno" : string.Join(", ", requests.Select(r => r.Mod.Name))) };
         if (!Confirm.Ask(this, "Instalación nueva", [.. lines], string.Join("\n\n", notes), "Instalar")) { Say("Instalación cancelada.", Level.Info); return; }
         await RunNew(game, exeDir, src, requests);
     }
@@ -716,7 +722,9 @@ public partial class MainWindow : Window
         {
             busy = true;
             var op = await Task.Run(() => engine.UpdateEngine(g, info.ExeDir, info.Opti, src));
-            Log($"Actualizado {g.Name}: {op.Label}");
+            // ILION 1.5.2 o posterior: fuera los runtimes NR anteriores (danielblnc, lmxxf), que ya no usa
+            var oldNr = SetupEngine.RetireOldNeuralRendering(info.ExeDir, src.Version);
+            Log($"Actualizado {g.Name}: {op.Label}" + (oldNr.Length > 0 ? $" · Neural Rendering anterior retirado: {string.Join(", ", oldNr)}" : ""));
             lock (gameInfo) gameInfo.Remove(SetupEngine.GameId(g));
             Say($"ILION actualizado en {g.Name}: {op.Label}.");
         }
@@ -877,7 +885,7 @@ public partial class MainWindow : Window
     private static string? NrWarning(IEnumerable<string> names)
     {
         var nr = names.Where(n => n.Contains("NR", StringComparison.Ordinal) || n.Contains("Neural", StringComparison.OrdinalIgnoreCase)).ToArray();
-        return nr.Length == 0 ? null : $"IMPORTANTE ({string.Join(", ", nr)}): DLSS Neural Rendering necesita el archivo oficial de NVIDIA, que debes tener descargado previamente. Setup no lo descarga ni lo incluye.";
+        return nr.Length == 0 ? null : $"IMPORTANTE ({string.Join(", ", nr)}): el Neural Rendering necesita la nvngx_dlssnr.dll 310.9.16 de NVIDIA (viene con los juegos que traen DLSS Neural Rendering). Setup la busca en tus juegos o te la pide; no la descarga ni la incluye.";
     }
 
     private async Task RepairBase(LibraryGame g, string dir, bool replaceDifferent)

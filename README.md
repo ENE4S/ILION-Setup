@@ -33,11 +33,12 @@ El ejecutable no lleva firma digital de editor, así que Windows puede mostrar �
 | ILION (dxgi.dll y OptiScaler.ini) | Publicación oficial de [ENE4S/Optiscaler-ILION](https://github.com/ENE4S/Optiscaler-ILION/releases) |
 | Base de OptiScaler (commit f6f75dd) | optiscaler/OptiScaler-nightly (nightly-20261009), FidelityFX SDK v2.4.0, Streamline SDK 2.14.1 |
 | FSR 4.1.1 oficial, Exact, Lossy, Lossy2 | FidelityFX SDK v2.3.0 (AMD) y zgauthier2000/fsr4-shader-performance-overrides |
-| FSR 4.1.1B, XeMFG Clásica/WMMA, runtime NR de lmxxf, DLSS Enabler, asistente de ReShade | Publicación `ilion-componentes-1` de ENE4S/Optiscaler-ILION |
-| Mods (XeMFG XMX, FakeMichau, ANR, MFG-Unlocker, HelixSR, DLSS NR de danielblnc, DLSS for SM86…) | GitHub de cada autor, en su versión aprobada |
+| FSR 4.1.1B, XeMFG Clásica/WMMA, DLSS Enabler, asistente de ReShade | Publicación `ilion-componentes-1` de ENE4S/Optiscaler-ILION |
+| Mods (XeMFG XMX, FakeMichau, ANR, MFG-Unlocker, HelixSR, DLSS for SM86…) | GitHub de cada autor, en su versión aprobada |
+| Neural Rendering de ILION (DLSSNR-AMD de Mochizuki, MIT) | Publicación `ilion-componentes-2` de ENE4S/Optiscaler-ILION (sin pesos de NVIDIA) |
 | DLSS 4 Modelo K (d4r) | Solo instalación local, desde tu propia copia (lleva DLL de NVIDIA) |
 
-**DLSS Neural Rendering:** el archivo oficial de NVIDIA no se descarga ni se incluye. Debes tenerlo previamente.
+**Neural Rendering:** la nvngx_dlssnr.dll 310.9.16 de NVIDIA no se descarga ni se incluye. Setup la busca en tus juegos (o te la pide) y construye con ella, en tu PC, las redes que usa ILION.
 
 ## Versiones aprobadas y manifiestos firmados
 
@@ -103,10 +104,9 @@ dotnet publish Setup/Setup.csproj -c Release -r win-x64 --self-contained true -p
   | apex-compute | ANR |
   | dashdogy | MFG-Unlocker |
   | lonewolf0622 | HelixSR |
-  | danielblnc | AMD-NR |
+  | mochizuki0323 | DLSSNR-AMD (MIT) |
   | sdli1995 | DLSS for SM86 |
   | zgauthier2000 | FSR 4 Exact/Lossy |
-  | lmxxf | runtime NR (MIT) |
   | Artur Graniszewski | DLSS Enabler (MIT) |
 
 - Fuente Russo One (SIL Open Font License).

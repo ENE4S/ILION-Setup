@@ -80,6 +80,13 @@ public static class ModBatch
                         Report(mod.Name, "Compilando", null, "Construyendo con el setup de su autor (varios minutos la primera vez)");
                         download = await Task.Run(() => installer.PrepareAsync(mod, download, build, token), token);
                     }
+                    if (mod.NrModels)
+                    {
+                        var nr = new Progress<string>(line => Report(mod.Name, "Compilando", null, line, detail: line));
+                        Report(mod.Name, "Compilando", null, "Construyendo las redes de Neural Rendering en tu PC (una sola vez)");
+                        var roots = gameRoots.ToArray();
+                        download = await Task.Run(() => installer.PrepareNrModelsAsync(download, exeDir, roots, nr, token), token);
+                    }
                     Report(mod.Name, "Preparando", null, "Comprobando qué archivos van y dónde");
                     var plan = ModInstaller.Plan(mod, download, exeDir, request.Proxy, request.Updating);
                     prepared.Add((request, download, plan));
@@ -225,8 +232,11 @@ public static class ModBatch
     public static string[] RestoreMod(OperationEngine operations, string gameId, string exeDir, OperationManifest modOp, InstallableMod mod)
     {
         if (operations.CanRestore(modOp) is { } why) throw new InvalidOperationException(why);
+        // Neural Rendering: primero lo que ILION creó al usarlo (enlace, ajustes, modelos enlazados), para que sus carpetas queden vacías
+        var cleaned = mod.NrModels ? MochiModels.CleanAfterRemoval(exeDir) : [];
         operations.Restore(modOp);
         var done = new List<string> { modOp.Label };
+        if (cleaned.Length > 0) done.Add("Creado por ILION al usarlo: " + string.Join(", ", cleaned));
         var restored = new List<OperationManifest> { modOp };
         if (modOp.Batch is { } batch)
             foreach (var deps in Batch(operations, gameId, batch).Where(o => o.Kind == DependencyKind))

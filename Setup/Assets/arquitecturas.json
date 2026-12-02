@@ -434,25 +434,14 @@
       "fuente": "README FSR4All"
     },
     {
-      "repo": "danielblnc/DLSS-NR-on-AMD",
-      "nombre": "Runtime NR de danielblnc",
-      "para": [
-        "rdna4",
-        "rdna3",
-        "rdna2"
-      ],
-      "que": "Neural Rendering de DLSS 5 en AMD (runtime 0.6.0 de danielblnc que usa ILION). RX 9000 y 7000; RX 6000 en pruebas.",
-      "fuente": "README danielblnc"
-    },
-    {
-      "repo": "lmxxf/dlss5-on-amd-9070xt-porting",
-      "nombre": "Runtime NR de lmxxf",
+      "repo": "mochizuki0323/DLSSNR-AMD",
+      "nombre": "Neural Rendering (Mochizuki)",
       "para": [
         "rdna4",
         "rdna3"
       ],
-      "que": "Neural Rendering de DLSS 5 (runtime de lmxxf que usa ILION). RX 9000 completo; en RX 7000, modo Fast.",
-      "fuente": "README lmxxf"
+      "que": "Neural Rendering de DLSS 5 en AMD (DLSSNR-AMD de Mochizuki, el que usa ILION 1.5.2). RX 9000 y RX 7000.",
+      "fuente": "README Mochizuki"
     }
   ]
 }

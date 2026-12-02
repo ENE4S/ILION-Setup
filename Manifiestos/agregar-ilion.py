@@ -15,10 +15,6 @@ paquetes = [
      "url": f"{REL}/ilion-componentes-1/ILION-variantes-1.zip",
      "sha256": "0b6f615d61bbbcac1d895ae8a4bc61a638eb8dd2a7a2d49d6f60fe52796fd5e0",
      "nota": "Componentes sin otra fuente pública: FSR 4.1.1B de la comunidad de OptiScaler y variantes XeMFG Clásica y WMMA."},
-    {"id": "ilion-lmxxf-nr-runtime-1", "tipo": "archivo-zip",
-     "url": f"{REL}/ilion-componentes-1/ILION-lmxxf-nr-runtime-1.zip",
-     "sha256": "83da70366eda89d70ab7b8d407dca5333041937c6931c3d4bd70567c7819a400",
-     "nota": "Runtime NR compilado por ILION desde lmxxf/dlss5-on-amd-9070xt-porting (MIT). Solo AMD RDNA 3 / RDNA 4."},
     {"id": "ilion-extras-1", "tipo": "archivo-zip",
      "url": f"{REL}/ilion-componentes-1/ILION-extras-1.zip",
      "sha256": "9b240643d5d6ab466b66ec321cc7fc5a9d182e3ea93647cbe93e20e7955fe7c2",
@@ -55,19 +51,15 @@ archivos = [
     # Asistente de ReShade de ILION, junto al ejecutable
     {"destino": "Instalar_ReShade.bat", "origen": "ilion-extras-1", "entrada": "Instalar_ReShade.bat",
      "sha256": "8ccd16a4688cf257355356eb1817f92b13e6d49c81da7b742157f85c505db2d7", "tamano": 39213, "firmante": None, "grupo": "variantes"},
-    # Runtime NR de lmxxf (RDNA 3 / RDNA 4)
-    {"destino": "LmxxfNrRuntime.dll", "origen": "ilion-lmxxf-nr-runtime-1", "entrada": "LmxxfNrRuntime.dll",
-     "sha256": "1e6dce7ef7226f722ad7990315e72c794420990a932ae782661a38cabf4c6c4c", "tamano": 1530880, "firmante": None, "grupo": "lmxxf"},
-    {"destino": "LmxxfNrRuntime.pak", "origen": "ilion-lmxxf-nr-runtime-1", "entrada": "LmxxfNrRuntime.pak",
-     "sha256": "9d92106e6e6e5204a2e2c181847ba74bd49c7bf54e88466946fb2fee19cbb542", "tamano": 759906475, "firmante": None, "grupo": "lmxxf"},
 ]
+# «lmxxf» sigue aquí para que el script RETIRE el runtime NR de lmxxf de un manifiesto viejo (ILION 1.5.2 ya no lo usa)
 grupos = {"motor", "variantes", "lmxxf"}
-ids = {p["id"] for p in paquetes}
+ids = {p["id"] for p in paquetes} | {"ilion-lmxxf-nr-runtime-1"}
 m["paquetes"] = [p for p in m["paquetes"] if p["id"] not in ids] + paquetes
 m["archivos"] = [f for f in m["archivos"] if f.get("grupo") not in grupos] + archivos
 m["motor"]["nota"] = "Fuente oficial: publicación ilion-v1.4.1.2-beta de ENE4S/Optiscaler-ILION (grupo «motor»). Un paquete o DLL local sigue siendo opción avanzada."
 m["fecha"] = "2026-11-20"
-ev = "Variantes: FSR 4.1.1 oficial = FidelityFX SDK v2.3.0 (blob idéntico); Exact/Lossy/Lossy2 = zgauthier2000 dll-2026-10-22 (idénticas); 4.1.1B, XeMFG Clásica/WMMA y runtime de lmxxf en ilion-componentes-1."
+ev = "Variantes: FSR 4.1.1 oficial = FidelityFX SDK v2.3.0 (blob idéntico); Exact/Lossy/Lossy2 = zgauthier2000 dll-2026-10-22 (idénticas); 4.1.1B, XeMFG Clásica/WMMA en ilion-componentes-1."
 m["justificacion"] = [j for j in m["justificacion"] if not j.startswith("Variantes:")] + [ev]
 json.dump(m, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(len(m["archivos"]), "archivos,", len(m["paquetes"]), "paquetes")

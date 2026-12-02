@@ -439,10 +439,10 @@
   "Проверить и обновить",
   "Check and update"
  ],
- "Con ILION se instalan también sus variantes (FSR 4 oficial, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Clásica y WMMA; OptiPatcher) y, en RDNA 3/4, el runtime NR de lmxxf. Paquete o DLL local: «Paquete…» o «DLL…».": [
-  "Com o ILION também são instaladas as suas variantes (FSR 4 oficial, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Clássica e WMMA; OptiPatcher) e, em RDNA 3/4, o runtime NR de lmxxf. Pacote ou DLL local: «Pacote…» ou «DLL…».",
-  "Вместе с ILION устанавливаются его варианты (FSR 4 официальный, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Классический и WMMA; OptiPatcher), а на RDNA 3/4 — среда NR от lmxxf. Локальный пакет или DLL: «Пакет…» или «DLL…».",
-  "ILION also installs its variants (official FSR 4, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Classic and WMMA; OptiPatcher) and, on RDNA 3/4, the lmxxf NR runtime. Local package or DLL: “Package…” or “DLL…”."
+ "Con ILION se instalan también sus variantes (FSR 4 oficial, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Clásica y WMMA; OptiPatcher). Paquete o DLL local: «Paquete…» o «DLL…».": [
+  "Com o ILION também são instaladas as suas variantes (FSR 4 oficial, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Clássica e WMMA; OptiPatcher). Pacote ou DLL local: «Pacote…» ou «DLL…».",
+  "Вместе с ILION устанавливаются его варианты (FSR 4 официальный, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Классический и WMMA; OptiPatcher). Локальный пакет или DLL: «Пакет…» или «DLL…».",
+  "ILION also installs its variants (official FSR 4, 4.1.1B, Exact, Lossy, Lossy2; XeMFG Classic and WMMA; OptiPatcher). Local package or DLL: “Package…” or “DLL…”."
  ],
  "Con aviso": [
   "Com aviso",
@@ -759,11 +759,6 @@
   "Опубликованный пакет ({0}) — не одобренная для ILION версия: не устанавливается.",
   "The published package ({0}) isn't the version approved for ILION: not installed."
  ],
- "El puente AMD de Neural Rendering va dentro de ILION. Desde aquí solo se instalan los runtimes que usa (danielblnc y lmxxf).": [
-  "A ponte AMD de Neural Rendering vem dentro do ILION. Daqui só são instalados os runtimes que ela usa (danielblnc e lmxxf).",
-  "Мост AMD для Neural Rendering встроен в ILION. Здесь устанавливаются только используемые им среды (danielblnc и lmxxf).",
-  "The AMD Neural Rendering bridge is built into ILION. Only the runtimes it uses (danielblnc and lmxxf) are installed from here."
- ],
  "El puente Vulkan → D3D12 de XeFG de este fork está integrado en ILION (XeMFG en Vulkan).": [
   "A ponte Vulkan → D3D12 do XeFG deste fork está integrada no ILION (XeMFG em Vulkan).",
   "Мост Vulkan → D3D12 для XeFG из этого форка встроен в ILION (XeMFG в Vulkan).",
@@ -1009,10 +1004,10 @@
   "ILION {0}: не одобренная версия ({1}).",
   "ILION {0}: not the approved one ({1})."
  ],
- "IMPORTANTE ({0}): DLSS Neural Rendering necesita el archivo oficial de NVIDIA, que debes tener descargado previamente. Setup no lo descarga ni lo incluye.": [
-  "IMPORTANTE ({0}): o DLSS Neural Rendering precisa do arquivo oficial da NVIDIA, que você deve ter baixado antes. O Setup não o baixa nem o inclui.",
-  "ВАЖНО ({0}): DLSS Neural Rendering нужен официальный файл NVIDIA, который вы должны скачать заранее. Setup его не скачивает и не включает.",
-  "IMPORTANT ({0}): DLSS Neural Rendering needs NVIDIA's official file, which you must have downloaded beforehand. Setup neither downloads nor includes it."
+ "IMPORTANTE ({0}): el Neural Rendering necesita la nvngx_dlssnr.dll 310.9.16 de NVIDIA (viene con los juegos que traen DLSS Neural Rendering). Setup la busca en tus juegos o te la pide; no la descarga ni la incluye.": [
+  "IMPORTANTE ({0}): o Neural Rendering precisa da nvngx_dlssnr.dll 310.9.16 da NVIDIA (vem com os jogos que trazem DLSS Neural Rendering). O Setup procura-a nos seus jogos ou pede-a; não a baixa nem a inclui.",
+  "ВАЖНО ({0}): для Neural Rendering нужна nvngx_dlssnr.dll 310.9.16 от NVIDIA (есть в играх с DLSS Neural Rendering). Setup ищет её в ваших играх или запрашивает; он её не скачивает и не включает.",
+  "IMPORTANT ({0}): Neural Rendering needs NVIDIA's nvngx_dlssnr.dll 310.9.16 (it comes with games that have DLSS Neural Rendering). Setup looks for it in your games or asks for it; it neither downloads nor includes it."
  ],
  "Idéntico a la base congelada.": [
   "Idêntico à base congelada.",
@@ -1729,10 +1724,10 @@
   "Варианты",
   "Variants"
  ],
- "Variantes de ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA, OptiPatcher y runtime NR de lmxxf (RDNA 3/4, 760 MB)": [
-  "Variantes do ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clássica/WMMA, OptiPatcher e runtime NR de lmxxf (RDNA 3/4, 760 MB)",
-  "Варианты ILION: FSR 4 (официальный, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Классический/WMMA, OptiPatcher и среда NR от lmxxf (RDNA 3/4, 760 МБ)",
-  "ILION variants: FSR 4 (official, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Classic/WMMA, OptiPatcher and the lmxxf NR runtime (RDNA 3/4, 760 MB)"
+ "Variantes de ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA y OptiPatcher": [
+  "Variantes do ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clássica/WMMA e OptiPatcher",
+  "Варианты ILION: FSR 4 (официальный, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Классический/WMMA и OptiPatcher",
+  "ILION variants: FSR 4 (official, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Classic/WMMA and OptiPatcher"
  ],
  "Varias opciones de {0}": [
   "Várias opções de {0}",
@@ -2019,10 +2014,10 @@
   "Рядом с настоящим исполняемым файлом игры (в Unreal — <Игра>\\Binaries\\Win64). Файлы игры не перезаписываются.",
   "Next to the game's real executable (in Unreal, <Game>\\Binaries\\Win64). No game file is overwritten."
  ],
- "Paquete completo: del paquete se toman la DLL, su OptiScaler.ini, ILION\\ (escaladores, d4r), sus plugins (variantes XeMFG, OptiPatcher) y el runtime NR de lmxxf. Los mods se eligen abajo.": [
-  "Pacote completo: do pacote são usados a DLL, seu OptiScaler.ini, ILION\\ (escaladores, d4r), seus plugins (variantes XeMFG, OptiPatcher) e o runtime NR de lmxxf. Os mods são escolhidos abaixo.",
-  "Полный пакет: из пакета берутся DLL, его OptiScaler.ini, ILION\\ (масштабировщики, d4r), его плагины (варианты XeMFG, OptiPatcher) и среда NR от lmxxf. Моды выбираются ниже.",
-  "Full package: the DLL, its OptiScaler.ini, ILION\\ (upscalers, d4r), its plugins (XeMFG variants, OptiPatcher) and the lmxxf NR runtime are taken from the package. Mods are chosen below."
+ "Paquete completo: del paquete se toman la DLL, su OptiScaler.ini, ILION\\ (escaladores, d4r) y sus plugins (variantes XeMFG, OptiPatcher). Los mods se eligen abajo.": [
+  "Pacote completo: do pacote são usados a DLL, seu OptiScaler.ini, ILION\\ (escaladores, d4r) e seus plugins (variantes XeMFG, OptiPatcher). Os mods são escolhidos abaixo.",
+  "Полный пакет: из пакета берутся DLL, его OptiScaler.ini, ILION\\ (масштабировщики, d4r) и его плагины (варианты XeMFG, OptiPatcher). Моды выбираются ниже.",
+  "Full package: the DLL, its OptiScaler.ini, ILION\\ (upscalers, d4r) and its plugins (XeMFG variants, OptiPatcher) are taken from the package. Mods are chosen below."
  ],
  "ejecutable {0}": [
   "executável {0}",
@@ -2053,16 +2048,6 @@
   "catálogo {0}",
   "каталог {0}",
   "catalog {0}"
- ],
- "Runtime NR de danielblnc": [
-  "Runtime NR de danielblnc",
-  "Среда NR от danielblnc",
-  "danielblnc NR runtime"
- ],
- "Runtime NR de lmxxf": [
-  "Runtime NR de lmxxf",
-  "Среда NR от lmxxf",
-  "lmxxf NR runtime"
  ],
  "Necesita": [
   "Precisa",
@@ -2174,21 +2159,6 @@
   "DLL NVIDIA, которые скачивает установщик HelixSR.",
   "NVIDIA DLLs that HelixSR's setup downloads."
  ],
- "Runtime 0.6.0 de Neural Rendering para el puente AMD de ILION (idéntico al del paquete de ILION). 176 MB. IMPORTANTE: necesita el archivo oficial de DLSS Neural Rendering de NVIDIA, que debes tener descargado previamente (Setup no lo descarga).": [
-  "Runtime 0.6.0 de Neural Rendering para a ponte AMD do ILION (idêntico ao do pacote do ILION). 176 MB. IMPORTANTE: precisa do arquivo oficial do DLSS Neural Rendering da NVIDIA, que você deve ter baixado antes (o Setup não o baixa).",
-  "Среда Neural Rendering 0.6.0 для моста AMD в ILION (такая же, как в пакете ILION). 176 МБ. ВАЖНО: нужен официальный файл DLSS Neural Rendering от NVIDIA, скачанный заранее (Setup его не скачивает).",
-  "Neural Rendering runtime 0.6.0 for ILION's AMD bridge (identical to the one in the ILION package). 176 MB. IMPORTANT: it needs NVIDIA's official DLSS Neural Rendering file, which you must have downloaded beforehand (Setup doesn't download it)."
- ],
- "nvngx_dlssnr.dll solo si el registro de ILION la pide (aviso).": [
-  "nvngx_dlssnr.dll só se o registro do ILION a pedir (aviso).",
-  "nvngx_dlssnr.dll — только если её запросит журнал ILION (предупреждение).",
-  "nvngx_dlssnr.dll only if ILION's log asks for it (warning)."
- ],
- "Ninguno: convive con el runtime de lmxxf.": [
-  "Nenhum: convive com o runtime de lmxxf.",
-  "Нет: уживается со средой lmxxf.",
-  "None: it coexists with the lmxxf runtime."
- ],
  "DLSS Frame Generation de NVIDIA hasta ×6 en RTX 20 y 30. Se carga con su propio proxy.": [
   "DLSS Frame Generation da NVIDIA até ×6 em RTX 20 e 30. É carregado com seu próprio proxy.",
   "DLSS Frame Generation от NVIDIA до ×6 на RTX 20 и 30. Загружается через собственный прокси.",
@@ -2198,11 +2168,6 @@
   "Driver NVIDIA R580 ou superior.",
   "Драйвер NVIDIA R580 или новее.",
   "NVIDIA driver R580 or later."
- ],
- "ILION usa su propia compilación del runtime NR (LmxxfNrRuntime, de lmxxf, MIT). Se descarga con ILION en RDNA 3/4 (760 MB) desde la publicación ilion-componentes-1. Necesita el archivo oficial de DLSS NR de NVIDIA, que debes tener descargado previamente.": [
-  "O ILION usa sua própria compilação do runtime NR (LmxxfNrRuntime, de lmxxf, MIT). É baixado com o ILION em RDNA 3/4 (760 MB) da publicação ilion-componentes-1. Precisa do arquivo oficial do DLSS NR da NVIDIA, que você deve ter baixado antes.",
-  "ILION использует собственную сборку среды NR (LmxxfNrRuntime от lmxxf, MIT). Скачивается вместе с ILION на RDNA 3/4 (760 МБ) из выпуска ilion-componentes-1. Нужен официальный файл DLSS NR от NVIDIA, скачанный заранее.",
-  "ILION uses its own build of the NR runtime (LmxxfNrRuntime, by lmxxf, MIT). It's downloaded with ILION on RDNA 3/4 (760 MB) from the ilion-componentes-1 release. It needs NVIDIA's official DLSS NR file, which you must have downloaded beforehand."
  ],
  "Dentro de la DLL de ILION; solo necesita uno de los runtimes NR.": [
   "Dentro da DLL do ILION; só precisa de um dos runtimes NR.",
@@ -2448,5 +2413,35 @@
   "Disponível ILION {0} (você tem a {1}): clique em «Verificar e atualizar».",
   "Доступен ILION {0} (у вас {1}): нажмите «Проверить и обновить».",
   "ILION {0} available (you have {1}): press «Check and update»."
+ ],
+ "IMPORTANTE: necesita el archivo oficial de NVIDIA nvngx_dlssnr.dll 310.9.16, que debes tener previamente (Setup no lo descarga ni lo incluye). En ILION 1.5.2 o posterior: Mejoras › Neural Rendering (o F6 en el juego). Solo AMD RX 7000 y RX 9000, DirectX 12. Queda apagado: actívalo tú. Sus redes se construyen una vez en tu PC a partir de la nvngx_dlssnr.dll 310.9.16 de NVIDIA (la traen los juegos con DLSS Neural Rendering); Setup la busca en tus juegos o te la pide.": [
+  "IMPORTANTE: precisa do arquivo oficial da NVIDIA nvngx_dlssnr.dll 310.9.16, que você deve ter antes (o Setup não o baixa nem o inclui). No ILION 1.5.2 ou posterior: Melhorias › Neural Rendering (ou F6 no jogo). Só AMD RX 7000 e RX 9000, DirectX 12. Fica desligado: ative-o você. As redes são construídas uma vez no seu PC a partir da nvngx_dlssnr.dll 310.9.16 da NVIDIA (vem com os jogos que trazem DLSS Neural Rendering); o Setup procura-a nos seus jogos ou pede-a.",
+  "ВАЖНО: нужен официальный файл NVIDIA nvngx_dlssnr.dll 310.9.16, который у вас должен быть заранее (Setup его не скачивает и не включает). В ILION 1.5.2 или новее: Графика › Neural Rendering (или F6 в игре). Только AMD RX 7000 и RX 9000, DirectX 12. По умолчанию выключен: включите сами. Сети собираются один раз на вашем ПК из nvngx_dlssnr.dll 310.9.16 от NVIDIA (есть в играх с DLSS Neural Rendering); Setup ищет её в ваших играх или запрашивает.",
+  "IMPORTANT: it needs NVIDIA's official file nvngx_dlssnr.dll 310.9.16, which you must already have (Setup neither downloads nor includes it). In ILION 1.5.2 or later: Image › Neural Rendering (or F6 in game). AMD RX 7000 and RX 9000 only, DirectX 12. It stays off: turn it on yourself. Its networks are built once on your PC from NVIDIA's nvngx_dlssnr.dll 310.9.16 (it comes with games that have DLSS Neural Rendering); Setup looks for it in your games or asks for it."
+ ],
+ "Construyendo las redes de Neural Rendering en tu PC (una sola vez)": [
+  "Construindo as redes de Neural Rendering no seu PC (só uma vez)",
+  "Сборка сетей Neural Rendering на вашем ПК (один раз)",
+  "Building the Neural Rendering networks on your PC (only once)"
+ ],
+ "Extrayendo las redes de NVIDIA de tu nvngx_dlssnr.dll (en tu PC)…": [
+  "Extraindo as redes da NVIDIA da sua nvngx_dlssnr.dll (no seu PC)…",
+  "Извлечение сетей NVIDIA из вашей nvngx_dlssnr.dll (на вашем ПК)…",
+  "Extracting NVIDIA's networks from your nvngx_dlssnr.dll (on your PC)…"
+ ],
+ "De ella salen las redes de Neural Rendering, en tu PC (solo se leen sus datos; nunca se carga ni se ejecuta). NVIDIA no la publica suelta: viene con los juegos que traen DLSS Neural Rendering.": [
+  "Dela saem as redes de Neural Rendering, no seu PC (só se leem os seus dados; nunca é carregada nem executada). A NVIDIA não a publica avulsa: vem com os jogos que trazem DLSS Neural Rendering.",
+  "Из неё на вашем ПК извлекаются сети Neural Rendering (читаются только данные; она никогда не загружается и не запускается). NVIDIA не публикует её отдельно: она есть в играх с DLSS Neural Rendering.",
+  "The Neural Rendering networks come from it, on your PC (only its data is read; it is never loaded or run). NVIDIA doesn't publish it on its own: it comes with games that have DLSS Neural Rendering."
+ ],
+ "NVIDIA no la publica suelta en su GitHub; viene con los juegos que traen DLSS Neural Rendering. ILION SETUP no la descarga.": [
+  "A NVIDIA não a publica avulsa no seu GitHub; vem com os jogos que trazem DLSS Neural Rendering. O ILION SETUP não a baixa.",
+  "NVIDIA не публикует её отдельно на GitHub; она есть в играх с DLSS Neural Rendering. ILION SETUP её не скачивает.",
+  "NVIDIA doesn't publish it on its own on GitHub; it comes with games that have DLSS Neural Rendering. ILION SETUP doesn't download it."
+ ],
+ "Neural Rendering (Mochizuki)": [
+  "Neural Rendering (Mochizuki)",
+  "Neural Rendering (Mochizuki)",
+  "Neural Rendering (Mochizuki)"
  ]
 }
