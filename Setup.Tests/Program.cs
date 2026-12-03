@@ -1,4 +1,4 @@
-// Pruebas de ILION Setup en un laboratorio aislado. Nunca escribe en juegos reales: el «juego» es una carpeta del laboratorio.
+﻿// Pruebas de ILION Setup en un laboratorio aislado. Nunca escribe en juegos reales: el «juego» es una carpeta del laboratorio.
 // Uso: Setup.Tests <carpeta-de-laboratorio> <paquete-ILION-de-referencia> [--sin-red]
 #pragma warning disable CA1416
 using System.Net;
@@ -562,6 +562,49 @@ if (File.Exists(privateKey))
     Directory.Delete(xRoot, true);
 }
 Check(Snap(reference).SequenceEqual(referenceBefore), "El paquete de referencia no se modificó");
+// Setup 0.4.6: la nvngx_dlssnr.dll de Neural Rendering por huella exacta (la extracción de Mochizuki sale con «código 1» con otra)
+{
+    var nvSpec = new MochiModelSpec("310.9.16", [], []);
+    var nvDep = MochiModels.Dll(nvSpec);
+    // La DLL de NVIDIA no va en el repositorio: la ruta de una copia 310.9.16 exacta se da con ILION_NVNGX_DLSSNR (y la 310.8.0, con ILION_NVNGX_DLSSNR_3108)
+    var goodDll = Environment.GetEnvironmentVariable("ILION_NVNGX_DLSSNR") ?? "";
+    if (!File.Exists(goodDll)) Console.WriteLine("[--] NR 0.4.6: sin ILION_NVNGX_DLSSNR (nvngx_dlssnr.dll 310.9.16); pruebas de huella omitidas");
+    else
+    {
+        Check(ModRequirements.Problem(nvDep, goodDll) is null, "NR 0.4.6: la nvngx_dlssnr.dll 310.9.16 exacta vale (versión, firma y huella)");
+        var nvLab = Path.Combine(lab, "nr-huella");
+        if (Directory.Exists(nvLab)) Directory.Delete(nvLab, true);
+        Directory.CreateDirectory(nvLab);
+        // Misma versión, otra compilación: un byte cambiado. Sin exigir firma, solo la huella la delata
+        var bytes = File.ReadAllBytes(goodDll);
+        bytes[bytes.Length / 2] ^= 0x5A;
+        var otherBuild = Path.Combine(nvLab, "otra", "nvngx_dlssnr.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(otherBuild)!);
+        File.WriteAllBytes(otherBuild, bytes);
+        var why = ModRequirements.Problem(nvDep with { Signer = null }, otherBuild);
+        Check(why is not null && why.Contains("compilación exacta"), "NR 0.4.6: otra compilación que dice 310.9.16 se rechaza por su huella, con motivo claro");
+        Check(ModRequirements.Problem(nvDep, otherBuild) is not null, "NR 0.4.6: con firma exigida, la copia alterada también se rechaza");
+        var amsterdam = Environment.GetEnvironmentVariable("ILION_NVNGX_DLSSNR_3108") ?? "";
+        if (File.Exists(amsterdam))
+            Check(ModRequirements.Problem(nvDep, amsterdam) is not null, "NR 0.4.6: la 310.8.0 (solo una red) no se admite");
+        // La copia mala que Setup guardó antes se descarta y se encuentra la buena en otra carpeta
+        var data = Path.Combine(nvLab, "datos");
+        Directory.CreateDirectory(Path.Combine(data, "NVIDIA"));
+        File.Copy(otherBuild, Path.Combine(data, "NVIDIA", "nvngx_dlssnr.dll"));
+        var nvExe = Path.Combine(nvLab, "juego");
+        Directory.CreateDirectory(nvExe);
+        var rejected = new List<string>();
+        var found = MochiModels.FindDll(nvSpec, nvExe, data, [Path.GetDirectoryName(goodDll)!, Path.Combine(nvLab, "otra")], CancellationToken.None, rejected);
+        Check(found is not null && ModRequirements.Problem(nvDep, found) is null, $"NR 0.4.6: encuentra una copia exacta ({found ?? "ninguna"})");
+        Check(!File.Exists(Path.Combine(data, "NVIDIA", "nvngx_dlssnr.dll")) && rejected.Any(r => r.Contains(@"datos\NVIDIA")),
+              "NR 0.4.6: la copia guardada que no vale se descarta (Verificar y reparar no la reutiliza)");
+        // Sin ninguna buena: el error dice qué hace falta y qué copias no valen
+        var none = MochiModels.FindDll(nvSpec, nvExe, Path.Combine(nvLab, "datos2"), [Path.Combine(nvLab, "otra")], CancellationToken.None, rejected = []);
+        Check(none is null || ModRequirements.Problem(nvDep, none) is null, "NR 0.4.6: nunca devuelve una copia que no vale");
+        Directory.Delete(nvLab, true);
+    }
+}
+
 Console.WriteLine(fails == 0 ? $"ILION SETUP: {count}/{count} CORRECTO" : $"ILION SETUP: {fails} FALLOS de {count}");
 return fails == 0 ? 0 : 1;
 

@@ -15,7 +15,11 @@ namespace Ilion.Client;
 public sealed record MochiModelSpec(
     [property: JsonPropertyName("nvngx")] string NvngxVersion,
     [property: JsonPropertyName("extraer")] Dictionary<string, string> Extracted,
-    [property: JsonPropertyName("diferencias")] Dictionary<string, MochiDelta> Deltas);
+    [property: JsonPropertyName("diferencias")] Dictionary<string, MochiDelta> Deltas)
+{
+    /// <summary>Huellas de la DLL admitidas (Setup 0.4.6). Si el paquete no las trae, las que conoce Setup.</summary>
+    [JsonPropertyName("nvngx_sha256")] public string[]? NvngxSha256 { get; init; }
+}
 
 /// <summary>Una red «Optimized»: su archivo de diferencias (en el paquete), la red de NVIDIA a la que se aplica y la huella del resultado.</summary>
 public sealed record MochiDelta(
@@ -34,6 +38,10 @@ public static class MochiModels
     /// Recibe el texto de la pregunta y devuelve la ruta elegida (null = cancelado). Null en las pruebas: no se pregunta.</summary>
     public static Func<string, string?>? AskForDll { get; set; }
 
+    /// <summary>La nvngx_dlssnr.dll 310.9.16 que acepta dlssnr_extract_model.exe de Mochizuki 0.1.0-hotfix: comprueba la huella del
+    /// archivo ENTERO y rechaza cualquier otra compilación (sale con código 1). La 310.8.0 no se admite a propósito: solo trae una red.</summary>
+    public static readonly string[] KnownNvngxSha256 = ["2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f"];
+
     public static MochiModelSpec ReadSpec(string packageRoot)
     {
         var json = Path.Combine(packageRoot, ToolsFolder, "modelos.json");
@@ -46,6 +54,7 @@ public static class MochiModels
         $"De ella salen las redes de Neural Rendering, en tu PC (solo se leen sus datos; nunca se carga ni se ejecuta). NVIDIA no la publica suelta: viene con los juegos que traen DLSS Neural Rendering.")
     {
         MinVersion = spec.NvngxVersion, BelowVersion = NextPatch(spec.NvngxVersion), Signer = "NVIDIA Corporation",
+        Sha256 = spec.NvngxSha256 is { Length: > 0 } listed ? listed : KnownNvngxSha256,
     };
 
     private static string NextPatch(string version)
@@ -71,11 +80,14 @@ public static class MochiModels
             // 1) Las redes de NVIDIA, de la DLL del usuario
             if (!spec.Extracted.All(e => Good(e.Key, e.Value)))
             {
-                var dll = FindDll(spec, exeDir, dataDirectory, gameRoots, token)
+                var rejected = new List<string>();
+                var dll = FindDll(spec, exeDir, dataDirectory, gameRoots, token, rejected, log)
                           ?? Ask(spec, dataDirectory)
-                          ?? throw new InvalidDataException($"Falta la nvngx_dlssnr.dll {spec.NvngxVersion} de NVIDIA (firmada por NVIDIA). " +
-                                                            "Sin ella no se pueden construir las redes de Neural Rendering en tu PC. Viene con los juegos que traen DLSS Neural Rendering; " +
-                                                            $"cópiala en {Path.Combine(dataDirectory, "NVIDIA")} o elígela cuando Setup la pida, y vuelve a instalar.");
+                          ?? throw new InvalidDataException($"Falta la nvngx_dlssnr.dll {spec.NvngxVersion} exacta de NVIDIA. " +
+                                                            "Sin ella no se pueden construir las redes de Neural Rendering en tu PC. ILION no puede incluirla y NVIDIA no la publica suelta: " +
+                                                            "viene con los juegos que traen DLSS Neural Rendering, y solo vale esa compilación exacta (no basta con que diga «310.9.16»). " +
+                                                            $"Cópiala en {Path.Combine(dataDirectory, "NVIDIA")} o elígela cuando Setup la pida, y vuelve a instalar." +
+                                                            (rejected.Count == 0 ? "" : "\n\nCopias encontradas que no valen:\n" + string.Join("\n", rejected.Take(6))));
                 log.AppendLine("nvngx_dlssnr.dll: " + dll);
                 progress?.Report("Extrayendo las redes de NVIDIA de tu nvngx_dlssnr.dll (en tu PC)…");
                 var tool = Path.Combine(root, ToolsFolder, "dlssnr_extract_model.exe");
@@ -85,7 +97,14 @@ public static class MochiModels
                 try
                 {
                     var code = await Run(tool, [dll, work], log, token);
-                    if (code != 0) throw new InvalidOperationException($"La extracción de las redes falló (código {code}).\n" + Tail(log));
+                    if (code != 0)
+                    {
+                        // La herramienta rechaza la DLL por su huella (lo que Setup ya comprueba, por si un paquete fijara otra)
+                        if (log.ToString().Contains("This is not nvngx_dlssnr", StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidDataException($"La nvngx_dlssnr.dll elegida ({dll}) no es la compilación exacta {spec.NvngxVersion} que acepta Mochizuki. " +
+                                                           "Hace falta la de un juego que traiga DLSS Neural Rendering en esa versión.\n" + Tail(log));
+                        throw new InvalidOperationException($"La extracción de las redes falló (código {code}).\n" + Tail(log));
+                    }
                     foreach (var (name, sha) in spec.Extracted)
                     {
                         var made = Path.Combine(work, name);
@@ -128,13 +147,49 @@ public static class MochiModels
         return log.ToString();
     }
 
-    /// <summary>Una nvngx_dlssnr.dll válida en el juego, en la carpeta NVIDIA de Setup o en los demás juegos del PC.</summary>
-    public static string? FindDll(MochiModelSpec spec, string exeDir, string dataDirectory, IEnumerable<string> gameRoots, CancellationToken token)
+    /// <summary>Una nvngx_dlssnr.dll válida (versión, firma de NVIDIA y huella exacta) en el juego, en la carpeta NVIDIA de Setup, en los demás
+    /// juegos del PC o en Descargas, Escritorio y Documentos. Una copia mala que Setup guardó antes se descarta (si no, «Verificar y reparar»
+    /// la volvería a usar siempre). «rejected» recibe las copias encontradas que no valen, con el motivo.</summary>
+    public static string? FindDll(MochiModelSpec spec, string exeDir, string dataDirectory, IEnumerable<string> gameRoots, CancellationToken token,
+        List<string>? rejected = null, StringBuilder? log = null)
     {
         var dep = Dll(spec);
-        foreach (var direct in new[] { Path.Combine(exeDir, "nvngx_dlssnr.dll"), Path.Combine(dataDirectory, "NVIDIA", "nvngx_dlssnr.dll") })
-            if (File.Exists(direct) && ModRequirements.Problem(dep, direct) is null) return direct;
-        return ModRequirements.FindLocalCopy(dep, gameRoots, null, token);
+        var stored = Path.Combine(dataDirectory, "NVIDIA", "nvngx_dlssnr.dll");
+        foreach (var direct in new[] { Path.Combine(exeDir, "nvngx_dlssnr.dll"), stored })
+        {
+            if (!File.Exists(direct)) continue;
+            if (ModRequirements.Problem(dep, direct) is not { } why) return direct;
+            rejected?.Add($"{direct}: {why}");
+            if (direct == stored)
+            {
+                try { File.Delete(stored); log?.AppendLine("Descartada la copia guardada por Setup (no era la compilación exacta): " + why); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        var roots = gameRoots.Concat(UserFolders()).Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var found = ModRequirements.FindLocalCopy(dep, roots, null, token);
+        if (found is null && rejected is not null)
+            foreach (var root in roots)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 6, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Offline };
+                    foreach (var f in Directory.EnumerateFiles(root, "nvngx_dlssnr.dll", options))
+                        if (ModRequirements.Problem(dep, f) is { } why) rejected.Add($"{f}: {why}");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        return found;
+    }
+
+    /// <summary>Descargas, Escritorio y Documentos del usuario: donde suele dejar una DLL que alguien le pasó.</summary>
+    public static IEnumerable<string> UserFolders()
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrEmpty(profile)) yield return Path.Combine(profile, "Downloads");
+        foreach (var folder in new[] { Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments })
+            if (Environment.GetFolderPath(folder) is { Length: > 0 } path) yield return path;
     }
 
     /// <summary>Pregunta al usuario (si la ventana lo permite). Una DLL válida se guarda en la carpeta NVIDIA de Setup para no volver a pedirla.</summary>

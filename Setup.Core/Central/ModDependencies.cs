@@ -35,6 +35,9 @@ public sealed record ModDependency(string Relative, string What, string Vendor, 
     public bool PreferGames { get; init; }
     /// <summary>Rutas del propio juego (relativas al ejecutable) de donde copiarla si valen: sin descarga.</summary>
     public string[] CopyFrom { get; init; } = [];
+    /// <summary>Setup 0.4.6: huellas SHA-256 admitidas (minúsculas). Vacío = cualquier archivo que cumpla versión y firma. Sirve cuando
+    /// quien la usa exige una compilación exacta (la extracción de Mochizuki solo acepta la nvngx_dlssnr.dll 310.9.16 que conoce).</summary>
+    public string[] Sha256 { get; init; } = [];
 }
 
 /// <summary>Estado de un archivo necesario en la carpeta del juego.</summary>
@@ -79,6 +82,9 @@ public static class ModRequirements
             }
             if (dep.Signer is { } signer && (ComponentClassifier.SignerOf(path) is not { } s || !s.Contains(signer, StringComparison.OrdinalIgnoreCase)))
                 return $"{Path.GetFileName(path)} no lleva la firma de {dep.Vendor}: no se da por buena.";
+            if (dep.Sha256.Length > 0 && HashOf(path) is var sha && !dep.Sha256.Contains(sha, StringComparer.OrdinalIgnoreCase))
+                return $"{Path.GetFileName(path)} dice ser la {VersionUtil.Display(ComponentUpdateService.VersionOf(path))}, pero no es la compilación " +
+                       $"exacta que hace falta para {dep.What} (su huella empieza por {sha[..12]}). Hace falta la de un juego que traiga esa versión.";
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
@@ -143,6 +149,18 @@ public static class ModRequirements
     }
 
     private static long SafeLength(string path) { try { return new FileInfo(path).Length; } catch (IOException) { return 0; } }
+
+    // Huellas ya calculadas (ruta, tamaño y fecha): una DLL de cientos de MB no se vuelve a leer entera en cada comprobación
+    private static readonly Dictionary<(string, long, DateTime), string> hashes = new();
+    private static string HashOf(string path)
+    {
+        var info = new FileInfo(path);
+        var key = (Path.GetFullPath(path).ToLowerInvariant(), info.Length, info.LastWriteTimeUtc);
+        lock (hashes) if (hashes.TryGetValue(key, out var known)) return known;
+        var sha = ComponentUpdateService.Sha256(path).ToLowerInvariant();
+        lock (hashes) hashes[key] = sha;
+        return sha;
+    }
 }
 
 /// <summary>Plan de los archivos oficiales de una instalación: qué se coloca, de dónde, y qué queda pendiente.</summary>
