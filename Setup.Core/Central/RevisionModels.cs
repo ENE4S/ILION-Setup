@@ -43,7 +43,7 @@ public static class ExecutableDiscovery
             try
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                using var pe = new PEReader(stream);
+                using var pe = PeFile.Open(stream);
                 if (pe.PEHeaders.PEHeader is not null) machine = pe.PEHeaders.CoffHeader.Machine;
             }
             catch (Exception error) when (LibraryDiscovery.IsReadError(error) || error is BadImageFormatException) { }

@@ -403,7 +403,7 @@ public static class ApiDetection
         try
         {
             using var stream = new FileStream(executable, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var pe = new PEReader(stream);
+            using var pe = PeFile.Open(stream);
             var evidence = new Dictionary<string, string>(StringComparer.Ordinal);
             void Add(string dll, string source) { if (Imports.TryGetValue(dll, out var api)) evidence.TryAdd(api, source); }
             string? Name(int rva)

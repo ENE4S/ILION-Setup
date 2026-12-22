@@ -500,6 +500,15 @@ if (!noNetwork)
     if (up19?.Batch is { } b2) ModBatch.RestoreBatch(e19.Operations, SetupEngine.GameId(upGame), b2.BatchId);
     Check(up18.Ok && second.Length == 1 && second[0].Installed == "FG-V.B18" && up19 is { Ok: true } && afterBoth == 0 && Snap(upRoot).SequenceEqual(clean18),
         "Dos actualizaciones seguidas (B15 → B18 → B19): la segunda parte de la versión intermedia y deshacerla devuelve la B18 byte a byte");
+    // Setup 0.4.7: una versión nueva que pide un ILION más nuevo que el del juego no se ofrece hasta actualizar ILION
+    var engineDll = Path.Combine(upDir, "dxgi.dll"); var hadDll = File.Exists(engineDll);
+    if (!hadDll) File.Copy(Path.Combine(reference, "dxgi.dll"), engineDll);
+    var has = SetupEngine.InstalledIlion(upDir);
+    Catalog Needs(string min) => b19 with { Mods = [.. b19.Mods.Select(m => m.Id == "anr" ? m with { Definition = anrData with { MinIlion = min } } : m)] };
+    var blockedUp = new SetupEngine(upData, http, baseManifest, Needs("9.0")).ModUpdates(upGame, upDir).Length;
+    var openUp = new SetupEngine(upData, http, baseManifest, Needs(baseManifest.Engine.Version)).ModUpdates(upGame, upDir).Length;
+    if (!hadDll) File.Delete(engineDll);
+    Check(has == baseManifest.Engine.Version && blockedUp == 0 && openUp == 1, $"Actualización que pide otro ILION: con ILION {has} en el juego, la que pide 9.0 no se ofrece y la que pide {baseManifest.Engine.Version}, sí");
     // La receta por datos produce exactamente el mismo plan que la integrada
     var dl = await new ModInstaller(http, upData, oldEngine.Operations).DownloadAsync(anrOld, default);
     var planBuiltIn = ModInstaller.Plan(anrOld, dl, upDir, null, updating: true).Select(i => i.Relative).Order().ToArray();
@@ -603,6 +612,26 @@ Check(Snap(reference).SequenceEqual(referenceBefore), "El paquete de referencia 
         Check(none is null || ModRequirements.Problem(nvDep, none) is null, "NR 0.4.6: nunca devuelve una copia que no vale");
         Directory.Delete(nvLab, true);
     }
+}
+
+// Setup 0.4.7: un .exe de más de 2 GB (issue #1): antes PEReader lanzaba ArgumentException y Setup no terminaba de cargar
+{
+    var bigRoot = Path.Combine(Path.GetTempPath(), "ilion-exe-grande-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(bigRoot);
+    try
+    {
+        var bigExe = Path.Combine(bigRoot, "JuegoGrande.exe");
+        // Un .exe del sistema que importe DirectX, para que la comparación de importaciones diga algo
+        var model = Directory.EnumerateFiles(Environment.SystemDirectory, "*.exe").First(f => ApiDetection.Inspect(f).Length > 0);
+        File.Copy(model, bigExe);
+        var small = ApiDetection.Inspect(bigExe);
+        using (var fsctl = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("fsutil", $"sparse setflag \"{bigExe}\"") { CreateNoWindow = true, UseShellExecute = false })!) fsctl.WaitForExit();
+        using (var grow = new FileStream(bigExe, FileMode.Open, FileAccess.Write)) grow.SetLength(2600L * 1024 * 1024);
+        var found = ExecutableResolver.Find(bigRoot, "Juego Grande");
+        Check(found?.Path == bigExe && found.Score > 0, $"Exe de más de 2 GB: se encuentra sin error (puntuación {found?.Score})");
+        Check(ApiDetection.Inspect(bigExe).Select(a => a.Name).SequenceEqual(small.Select(a => a.Name)) && small.Length > 0, $"Exe de más de 2 GB: mismas importaciones que el original ({small.Length})");
+    }
+    finally { Directory.Delete(bigRoot, true); }
 }
 
 Console.WriteLine(fails == 0 ? $"ILION SETUP: {count}/{count} CORRECTO" : $"ILION SETUP: {fails} FALLOS de {count}");

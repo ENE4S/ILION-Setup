@@ -260,9 +260,9 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Catalog = "mochizuki0323/DLSSNR-AMD",
             Required = [@"ILION\NR\Mochizuki\Modelos\CC_SMALL_FP8_OPTIMIZED.bin", @"ILION\NR\Mochizuki\Modelos\CC_SMALL_FP8.bin"],
             Marker = @"ILION\NR\Mochizuki\Modelos\CC_SMALL_FP8_OPTIMIZED.bin",
-            Archs = ["rdna4", "rdna3"], MinIlion = "1.5.2", NrModels = true, Slot = "Neural Rendering",
+            Archs = ["rdna4", "rdna3"], MinIlion = "1.5.5", NrModels = true, Slot = "Neural Rendering",
             Note = "IMPORTANTE: necesita el archivo oficial de NVIDIA nvngx_dlssnr.dll 310.9.16, que debes tener previamente (Setup no lo descarga ni lo incluye). " +
-                   "En ILION 1.5.2 o posterior: Mejoras › Neural Rendering (o F6 en el juego). Solo AMD RX 7000 y RX 9000, DirectX 12. Queda apagado: actívalo tú. " +
+                   "En ILION 1.5.5 o posterior: Mejoras › Neural Rendering (o F6 en el juego). Solo AMD RX 7000 y RX 9000, DirectX 12. Queda apagado: actívalo tú. " +
                    "Sus redes se construyen una vez en tu PC a partir de la nvngx_dlssnr.dll 310.9.16 de NVIDIA (la traen los juegos con DLSS Neural Rendering); Setup la busca en tus juegos o te la pide.",
         },
     ];

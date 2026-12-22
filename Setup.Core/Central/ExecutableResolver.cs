@@ -81,7 +81,7 @@ public static class ExecutableResolver
     private static long SafeSize(string path) { try { return new FileInfo(path).Length; } catch (IOException) { return 0; } }
     private static Machine MachineOf(string exe)
     {
-        try { using var s = File.OpenRead(exe); using var pe = new PEReader(s); return pe.PEHeaders.CoffHeader.Machine; }
-        catch (Exception error) when (error is IOException or BadImageFormatException or UnauthorizedAccessException) { return Machine.Unknown; }
+        try { using var s = File.OpenRead(exe); using var pe = PeFile.Open(s); return pe.PEHeaders.CoffHeader.Machine; }
+        catch (Exception error) when (error is IOException or BadImageFormatException or UnauthorizedAccessException or ArgumentException) { return Machine.Unknown; }
     }
 }

@@ -324,6 +324,10 @@ public sealed class SetupEngine
         return [.. items];
     }
 
+    /// <summary>Versión del ILION instalado en el juego (null = no hay, o no es ILION, o no se reconoce).</summary>
+    public static string? InstalledIlion(string exeDir) =>
+        OptiScalerDetection.Inspect(exeDir, null).Binary is { } dll && OptiScalerInstaller.EditionOf(dll) == OptiEdition.Ilion ? OptiScalerInstaller.PublicVersion(dll) : null;
+
     // ---------------------------------------------------------------- Actualizar mods
     /// <summary>Mods instalados en este juego cuya versión no es la aprobada ahora. La versión instalada sale del registro de la
     /// operación con la que Setup lo instaló. Sin registro no se ofrece nada: ese archivo puede venir dentro del paquete de ILION
@@ -331,12 +335,15 @@ public sealed class SetupEngine
     public ModUpdate[] ModUpdates(LibraryGame game, string exeDir)
     {
         var id = GameId(game);
+        var ilion = new Lazy<string?>(() => InstalledIlion(exeDir));
         var list = new List<ModUpdate>();
         foreach (var e in Catalog.Mods)
         {
             if (RecipeFor(e) is not { } r || r.Tag is not { } approved || !ModInstaller.Installed(r, exeDir)) continue;
             var last = ModBatch.LastInstall(Operations, id, r);
             if (last is null || last.Tag.Equals(approved, StringComparison.OrdinalIgnoreCase)) continue;
+            // Setup 0.4.7: la versión nueva puede pedir un ILION más nuevo que el del juego: se ofrece cuando ILION esté al día
+            if (r.MinIlion is { } min && ilion.Value is { } has && VersionUtil.Compare(has, min) < 0) continue;
             list.Add(new(e, r, last.Tag.Length > 0 ? last.Tag : "?", approved, last));
         }
         return [.. list];

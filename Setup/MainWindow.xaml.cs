@@ -841,7 +841,7 @@ public partial class MainWindow : Window
     private StackPanel AddModsBox(LibraryGame g, string dir, string? api)
     {
         var box = new StackPanel();
-        var items = engine.Resolve(gpu?.Arch, api, engine.Base.Engine.Version).Where(i => i.Recipe is not null && !ModInstaller.Installed(i.Recipe, dir)).ToArray();
+        var items = engine.Resolve(gpu?.Arch, api, SetupEngine.InstalledIlion(dir) ?? engine.Base.Engine.Version).Where(i => i.Recipe is not null && !ModInstaller.Installed(i.Recipe, dir)).ToArray();
         if (items.Length == 0) { box.Children.Add(Note("Todos los mods instalables del catálogo ya están en este juego.", Level.Ok, 13)); return box; }
         var checks = new List<(CheckBox Box, CatalogItem Item)>();
         foreach (var i in items)

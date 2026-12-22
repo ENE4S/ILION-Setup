@@ -440,7 +440,7 @@
         "rdna4",
         "rdna3"
       ],
-      "que": "Neural Rendering de DLSS 5 en AMD (DLSSNR-AMD de Mochizuki, el que usa ILION 1.5.2). RX 9000 y RX 7000.",
+      "que": "Neural Rendering de DLSS 5 en AMD (DLSSNR-AMD de Mochizuki, el que usa ILION 1.5.5). RX 9000 y RX 7000.",
       "fuente": "README Mochizuki"
     }
   ]

@@ -230,7 +230,7 @@ public partial class MainWindow
         }
         if (centralMods.Count > 0)
         {
-            var items = engine.Resolve(gpu?.Arch, info.Api, engine.Base.Engine.Version).Where(i => i.Recipe is not null && centralMods.Contains(i.Entry.Id)).ToArray();
+            var items = engine.Resolve(gpu?.Arch, info.Api, SetupEngine.InstalledIlion(info.ExeDir) ?? engine.Base.Engine.Version).Where(i => i.Recipe is not null && centralMods.Contains(i.Entry.Id)).ToArray();
             var already = items.Where(i => ModInstaller.Installed(i.Recipe!, info.ExeDir)).Select(i => i.Entry.Name).ToArray();
             var blocked = items.Where(i => i.Compat == Compat.Incompatible && !allowOtherArch).ToArray();
             var chosen = items.Where(i => !ModInstaller.Installed(i.Recipe!, info.ExeDir) && !blocked.Contains(i)).ToList();
