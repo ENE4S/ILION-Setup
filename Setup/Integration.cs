@@ -151,7 +151,7 @@ public partial class MainWindow
                 var id = SetupEngine.GameId(g);
                 var detail = installed.Select(r =>
                 {
-                    var entry = engine.Catalog.Mods.FirstOrDefault(e => e.Name == r.Name);
+                    var entry = engine.Catalog.Mods.FirstOrDefault(e => e.Shown == r.Name);
                     var tag = updates.TryGetValue(r.Key, out var u) ? u.Installed : ModBatch.LastInstall(engine.Operations, id, r)?.Tag;
                     return new ModStatus(entry?.Id ?? r.Name, r.Name, tag, r.Tag, u is not null);
                 }).ToArray();

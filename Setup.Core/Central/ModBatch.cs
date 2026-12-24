@@ -87,6 +87,12 @@ public static class ModBatch
                         var roots = gameRoots.ToArray();
                         download = await Task.Run(() => installer.PrepareNrModelsAsync(download, exeDir, roots, nr, token), token);
                     }
+                    if (mod.NoExcuse)
+                    {
+                        var ne = new Progress<string>(line => Report(mod.Name, line.StartsWith("Descargando") ? "Descargando" : "Compilando", null,
+                            line.StartsWith("NoExcuse-FG:") ? "Preparando los programas para tu GPU" : line, detail: line));
+                        download = await Task.Run(() => installer.PrepareNoExcuseAsync(download, exeDir, ne, token), token);
+                    }
                     Report(mod.Name, "Preparando", null, "Comprobando qué archivos van y dónde");
                     var plan = ModInstaller.Plan(mod, download, exeDir, request.Proxy, request.Updating);
                     prepared.Add((request, download, plan));
@@ -199,7 +205,7 @@ public static class ModBatch
 
     /// <summary>Última instalación completada de una receta en este juego (su versión está en Tag).</summary>
     public static OperationManifest? LastInstall(OperationEngine operations, string gameId, InstallableMod mod) =>
-        operations.All(gameId).Where(o => o.Completed && o.Kind == Kind && (o.Label == mod.Name || o.Label.StartsWith(mod.Name + " "))).OrderByDescending(o => o.When).FirstOrDefault();
+        operations.All(gameId).Where(o => o.Completed && o.Kind == Kind && mod.FormerNames.Prepend(mod.Name).Any(n => o.Label == n || o.Label.StartsWith(n + " "))).OrderByDescending(o => o.When).FirstOrDefault();
 
     /// <summary>Operaciones de un lote que siguen activas (más reciente primero).</summary>
     public static OperationManifest[] Batch(OperationEngine operations, string gameId, string batch) =>

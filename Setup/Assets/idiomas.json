@@ -1989,10 +1989,10 @@
   "Команды ILION Central",
   "ILION Central orders"
  ],
- "Implementación DLSS FG": [
-  "Implementação DLSS FG",
-  "Реализация DLSS FG",
-  "DLSS FG implementation"
+ "Sustituto de FG Nvngx": [
+  "Substituto do Nvngx para FG",
+  "Замена Nvngx для FG",
+  "FG Nvngx Replacement"
  ],
  "Escaladores": [
   "Escaladores",
@@ -2269,11 +2269,6 @@
   "XeMFG XMX использует собственную libxess_fg.dll от Intel в своей папке (1.3.1 или 1.3.4). ILION SETUP кладёт подписанную копию: 1.3.4, если она есть в ваших играх, иначе официальную 1.3.1 от Intel.",
   "XeMFG XMX uses its own Intel libxess_fg.dll in its folder (1.3.1 or 1.3.4). ILION SETUP places a signed copy: 1.3.4 if one of your games has it, otherwise Intel's official 1.3.1."
  ],
- "En ILION: Frame Generation › Implementación DLSS FG = XeMFG XMX (ruta NVNGX). Usa su propia libxess_fg de Intel (1.3.1 o 1.3.4) en su carpeta; ILION SETUP la coloca.": [
-  "No ILION: Frame Generation › Implementação DLSS FG = XeMFG XMX (rota NVNGX). Usa sua própria libxess_fg da Intel (1.3.1 ou 1.3.4) na sua pasta; o ILION SETUP a coloca.",
-  "В ILION: Frame Generation › Реализация DLSS FG = XeMFG XMX (путь NVNGX). Использует собственную libxess_fg от Intel (1.3.1 или 1.3.4) в своей папке; ILION SETUP её кладёт.",
-  "In ILION: Frame Generation › DLSS FG implementation = XeMFG XMX (NVNGX route). It uses its own Intel libxess_fg (1.3.1 or 1.3.4) in its folder; ILION SETUP places it."
- ],
  "Su propia libxess_fg de Intel (1.3.1 o 1.3.4) en su carpeta; Setup la coloca.": [
   "Sua própria libxess_fg da Intel (1.3.1 ou 1.3.4) na sua pasta; o Setup a coloca.",
   "Собственная libxess_fg от Intel (1.3.1 или 1.3.4) в своей папке; Setup её кладёт.",
@@ -2443,5 +2438,30 @@
   "Neural Rendering (Mochizuki)",
   "Neural Rendering (Mochizuki)",
   "Neural Rendering (Mochizuki)"
+ ],
+ "Página del autor": [
+  "Página do autor",
+  "Страница автора",
+  "Author's page"
+ ],
+ "Preparando los programas para tu GPU": [
+  "Preparando os programas para a sua GPU",
+  "Подготовка программ для вашей GPU",
+  "Preparing the programs for your GPU"
+ ],
+ "Descargando la FSR Frame Generation 4.0.2 oficial de AMD…": [
+  "Baixando a FSR Frame Generation 4.0.2 oficial da AMD…",
+  "Загрузка официальной AMD FSR Frame Generation 4.0.2…",
+  "Downloading AMD's official FSR Frame Generation 4.0.2…"
+ ],
+ "Preparando los programas de NoExcuse-FG para tu GPU (alrededor de un minuto, una sola vez)…": [
+  "Preparando os programas do NoExcuse-FG para a sua GPU (cerca de um minuto, uma única vez)…",
+  "Подготовка программ NoExcuse-FG для вашей GPU (около минуты, один раз)…",
+  "Preparing NoExcuse-FG's programs for your GPU (about a minute, only once)…"
+ ],
+ "El preparador de NoExcuse-FG no terminó bien (código {0}). No se instala.": [
+  "O preparador do NoExcuse-FG não terminou bem (código {0}). Não é instalado.",
+  "Подготовка NoExcuse-FG завершилась с ошибкой (код {0}). Не устанавливается.",
+  "NoExcuse-FG's preparation didn't finish properly (code {0}). It isn't installed."
  ]
 }

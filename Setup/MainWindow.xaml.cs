@@ -531,7 +531,7 @@ public partial class MainWindow : Window
                 IsEnabled = item.Compat != Compat.Incompatible || archOnly && allowOtherArch };
             check.IsChecked = check.IsEnabled && (item.Preselect || centralMods.Contains(e.Id)); // recomendado para la GPU o marcado desde ILION Central
             check.Checked += (_, _) => Recount(); check.Unchecked += (_, _) => Recount();
-            System.Windows.Automation.AutomationProperties.SetName(check, "Seleccionar " + e.Name);
+            System.Windows.Automation.AutomationProperties.SetName(check, "Seleccionar " + e.Shown);
             modChecks.Add((check, item));
             var grid = new Grid { Margin = new Thickness(0, 0, 0, 0) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
@@ -541,8 +541,13 @@ public partial class MainWindow : Window
             grid.Children.Add(check);
             var text = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
             var title = new TextBlock { FontSize = 15, Foreground = Ui.B("B.Text"), FontFamily = (FontFamily)FindResource("F.Brand"), TextWrapping = TextWrapping.Wrap };
-            title.Inlines.Add(new System.Windows.Documents.Run(e.Name));
+            title.Inlines.Add(new System.Windows.Documents.Run(e.Shown));
             title.Inlines.Add(new System.Windows.Documents.Run($"   {e.Author} · {e.Version} · {e.Apis}") { FontFamily = (FontFamily)FindResource("F.Ui"), FontSize = 12.5, Foreground = Ui.B("B.TextDim") });
+            if (System.Text.RegularExpressions.Regex.Match(e.Source, @"^(?:github|gitlab)\.com/(?!ENE4S/)[\w.-]+/[\w.-]+") is { Success: true } page)
+            {
+                title.Inlines.Add(new System.Windows.Documents.Run("   "));
+                title.Inlines.Add(WebLink("Página del autor", "https://" + page.Value));
+            }
             text.Children.Add(title);
             text.Children.Add(Note(e.Description, null, 12.5));
             if (e.Dependencies is { } dep) text.Children.Add(Note("Necesita: " + dep, null, 12));
@@ -567,7 +572,7 @@ public partial class MainWindow : Window
         {
             var head = Ui.Text(group.Key switch { "integrado" => "INTEGRADO O INSTALADO CON ILION", "dependencia" => "DEPENDENCIAS", "variante" => "INSTALACIÓN LOCAL", _ => "REFERENCIAS (INSTALACIÓN MANUAL)" }, "T.Kicker");
             head.Margin = new Thickness(0, 8, 0, 4); other.Children.Add(head);
-            foreach (var i in group) other.Children.Add(Note($"{i.Entry.Name} — {i.Entry.Description}", null, 12));
+            foreach (var i in group) other.Children.Add(Note($"{i.Entry.Shown} — {i.Entry.Description}", null, 12));
         }
         other.Visibility = showMoreInfo ? Visibility.Visible : Visibility.Collapsed;
         var toggle = new TextBlock { Text = (showMoreInfo ? "▾  " : "▸  ") + "Más información: integrados, instalación local, dependencias y referencias", Style = Ui.S("T.Label"), FontSize = 13, Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(0, 4, 0, 0) };
@@ -847,7 +852,7 @@ public partial class MainWindow : Window
         foreach (var i in items)
         {
             var c = new CheckBox { Style = Ui.S("Check"), Margin = new Thickness(0, 0, 0, 6), IsEnabled = i.Compat != Compat.Incompatible || allowOtherArch,
-                Content = $"{i.Entry.Name}  ·  {i.Entry.Version}" + (i.Why is { } w ? $"  —  {w}" : "") };
+                Content = $"{i.Entry.Shown}  ·  {i.Entry.Version}" + (i.Why is { } w ? $"  —  {w}" : "") };
             checks.Add((c, i)); box.Children.Add(c);
         }
         var go = Key("Instalar seleccionados", () =>
@@ -874,7 +879,7 @@ public partial class MainWindow : Window
             if (item.Recipe!.ProxyNames.Length > 0)
             {
                 p = ModInstaller.ProxyChoices(item.Recipe, dir).Where(c => c.Free && !c.Name.Equals(ilionProxy, StringComparison.OrdinalIgnoreCase)).Select(c => c.Name).FirstOrDefault();
-                if (p is null) { Confirm.Info(this, item.Entry.Name, "Todos los nombres de carga que admite ya están ocupados en la carpeta del juego.", error: true); return null; }
+                if (p is null) { Confirm.Info(this, item.Entry.Shown, "Todos los nombres de carga que admite ya están ocupados en la carpeta del juego.", error: true); return null; }
             }
             requests.Add(new(item.Recipe, p));
         }

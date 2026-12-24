@@ -163,7 +163,8 @@ Check(pkgMatches.All(x => x.ok), $"Correspondencia: los {pkgMatches.Length} arch
 Check(File.Exists(Path.Combine(reference, "dxgi.dll")) && ComponentUpdateService.Sha256(Path.Combine(reference, "dxgi.dll")) == baseManifest.Engine.Sha256,
     $"Motor aprobado = dxgi.dll del paquete de referencia ({baseManifest.Engine.Sha256[..12]}…)");
 
-using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+// ILION_PUBLICACION_LOCAL=<carpeta>: los archivos de esa carpeta se sirven como si ya estuvieran en GitHub (para probar antes de publicar)
+using var http = new HttpClient(new LocalRelease(Environment.GetEnvironmentVariable("ILION_PUBLICACION_LOCAL"))) { Timeout = TimeSpan.FromMinutes(20) };
 http.DefaultRequestHeaders.UserAgent.ParseAdd("ILION-Setup-Tests");
 using var offline = new HttpClient(new NoNetwork());
 var dataDir = Path.Combine(lab, "Datos");
@@ -570,6 +571,49 @@ if (File.Exists(privateKey))
     }
     Directory.Delete(xRoot, true);
 }
+// Setup 0.4.8 — NoExcuse-FG: paquete oficial sin modificar, programas preparados en el PC con el guion de su autor, crédito y licencia
+{
+    var entry = catalog.Mods.Single(m => m.Id == "noexcuse-fg");
+    var recipe = SetupEngine.RecipeFor(entry)!;
+    var neRoot = Path.Combine(lab, "JuegoNoExcuse");
+    if (Directory.Exists(neRoot)) Directory.Delete(neRoot, true);
+    var neDir = Directory.CreateDirectory(Path.Combine(neRoot, "bin")).FullName;
+    var neExe = Path.Combine(neDir, "JuegoNoExcuse.exe");
+    File.Copy(Path.Combine(reference, "OptiScaler", "plugins", "OptiPatcher.asi"), neExe);
+    Directory.CreateDirectory(Path.Combine(neDir, "OptiScaler"));
+    File.Copy(Path.Combine(reference, "dxgi.dll"), Path.Combine(neDir, "dxgi.dll"));
+    File.Copy(Path.Combine(reference, "OptiScaler", "amd_fidelityfx_framegeneration_dx12.dll"), Path.Combine(neDir, "OptiScaler", "amd_fidelityfx_framegeneration_dx12.dll"));
+    manual.Add(neExe);
+    var neGame = manual.Scan().Games.Single(x => x.Executable == neExe);
+    var neId = SetupEngine.GameId(neGame);
+    var before = Snap(neRoot);
+    var steps = new List<ModProgress>();
+    var t0 = DateTime.Now;
+    var run = await ModBatch.RunAsync(new ModInstaller(http, dataDir, engine.Operations), engine.Operations, engine.Updates, neId, neDir, [new BatchRequest(recipe)], [], new Sync<ModProgress>(steps.Add), default);
+    Console.WriteLine($"   NoExcuse-FG en {(DateTime.Now - t0).TotalSeconds:0} s · {string.Join(" | ", run.Failed.Select(f => f.Error))}");
+    var neFolder = Path.Combine(neDir, @"OptiScaler\custom\NoExcuse-FG");
+    var ini = File.Exists(Path.Combine(neFolder, "ilion_provider.ini")) ? File.ReadAllText(Path.Combine(neFolder, "ilion_provider.ini")) : "";
+    var providerSha = File.Exists(Path.Combine(neFolder, @"dlssg\nvngx_dlssg.dll")) ? ComponentUpdateService.Sha256(Path.Combine(neFolder, @"dlssg\nvngx_dlssg.dll")).ToLowerInvariant() : "-";
+    var package = Directory.EnumerateFiles(Path.Combine(dataDir, "Packages", "Mods", "versodv_noexcuse-fg"), "paquete.zip", SearchOption.AllDirectories).Single();
+    using (var zip = System.IO.Compression.ZipFile.OpenRead(package))
+    using (var original = zip.Entries.Single(x => x.Name == "amd_fidelityfx_framegeneration_dx12.dll").Open())
+        Check(run.Failed.Length == 0 && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(original)).Equals(providerSha, StringComparison.OrdinalIgnoreCase)
+              && ComponentUpdateService.Sha256(package).Equals(entry.Sha256, StringComparison.OrdinalIgnoreCase), "NoExcuse-FG: la DLL instalada es la del paquete oficial, byte a byte");
+    Check(ini.Contains("DllSha256 = " + providerSha) && ini.Contains("Version = " + entry.Version!.TrimStart('v')) && ini.Contains("github.com/versodv/noexcuse-fg")
+          && File.Exists(Path.Combine(neFolder, "LICENSE-NoExcuse.txt")) && ComponentUpdateService.Sha256(Path.Combine(neFolder, @"dlssg\fsr402_core.dll")).Equals(NoExcuseFg.CoreSha, StringComparison.OrdinalIgnoreCase),
+        "NoExcuse-FG: manifiesto de ILION con versión y huella, crédito, licencia y la FSR FG 4.0.2 de AMD");
+    Check(ModRequirements.Missing(recipe, neDir).Length == 0 && ModInstaller.Installed(recipe, neDir), "NoExcuse-FG: completo para ILION (" + string.Join(", ", Directory.EnumerateFiles(Path.Combine(neFolder, "dlssg")).Select(f => $"{Path.GetFileName(f)} {new FileInfo(f).Length}")) + ")");
+    Check(NoExcuseFg.NeedsShaders(["rdna3"]) && NoExcuseFg.NeedsShaders(["rdna2"]) && NoExcuseFg.NeedsShaders(["rdna4", "rdna3"]) && NoExcuseFg.NeedsShaders([null]) && !NoExcuseFg.NeedsShaders(["rdna4", null]), "NoExcuse-FG: los programas se preparan salvo que la única Radeon sea RDNA 4");
+    // El nombre que se muestra puede cambiar: la instalación hecha con el de antes se sigue reconociendo y se le ofrece la versión nueva
+    var renamed = new SetupEngine(dataDir, http, baseManifest, catalog with { Mods = [entry with { Title = "Un título nuevo", Version = "v9.9.9" }] });
+    Check(renamed.ModUpdates(neGame, neDir) is [{ Installed: var old, Recipe.Name: "Un título nuevo" }] && old == entry.Version, "Cambiar el título de un mod no pierde su instalación ni sus actualizaciones");
+    ModBatch.RestoreBatch(engine.Operations, neId, run.BatchId);
+    Check(Snap(neRoot).SequenceEqual(before), "NoExcuse-FG: quitarlo deja el juego como estaba");
+    Check(engine.Resolve(rdna3, "Vulkan", "1.5.6").Single(i => i.Entry.Id == "noexcuse-fg").Compat == Compat.Incompatible
+          && engine.Resolve(rdna3, "DirectX 12", "1.5.5").Single(i => i.Entry.Id == "noexcuse-fg").Compat == Compat.Incompatible
+          && engine.Resolve(rtx30, "DirectX 12", "1.5.6").Single(i => i.Entry.Id == "noexcuse-fg").Compat == Compat.Incompatible
+          && engine.Resolve(rdna3, "DirectX 12", "1.5.6").Single(i => i.Entry.Id == "noexcuse-fg") is { Compat: not Compat.Incompatible, Preselect: false }, "NoExcuse-FG: solo Radeon RX 6000 a 9000, DirectX 12 e ILION 1.5.6; nunca marcado de antemano");
+}
 Check(Snap(reference).SequenceEqual(referenceBefore), "El paquete de referencia no se modificó");
 // Setup 0.4.6: la nvngx_dlssnr.dll de Neural Rendering por huella exacta (la extracción de Mochizuki sale con «código 1» con otra)
 {
@@ -645,6 +689,17 @@ internal sealed class Tamper(HttpClient real) : HttpMessageHandler
         var bytes = await real.GetByteArrayAsync(request.RequestUri, token);
         if (request.RequestUri!.AbsolutePath.EndsWith(".json")) bytes[bytes.Length / 2] ^= 0x01;
         return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+    }
+}
+
+internal sealed class LocalRelease(string? folder) : DelegatingHandler(new HttpClientHandler())
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        var uri = request.RequestUri!;
+        if (folder is null || !uri.AbsolutePath.Contains("/releases/download/") || Path.Combine(folder, Path.GetFileName(uri.LocalPath)) is var file && !File.Exists(file)) return base.SendAsync(request, token);
+        Console.WriteLine($"   [local] {Path.GetFileName(uri.LocalPath)}");
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(File.OpenRead(Path.Combine(folder, Path.GetFileName(uri.LocalPath)))), RequestMessage = request });
     }
 }
 

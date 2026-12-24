@@ -114,6 +114,14 @@ public partial class MainWindow
         return link;
     }
 
+    /// <summary>Enlace a la página del autor de un mod (crédito, código y licencia).</summary>
+    private static Hyperlink WebLink(string text, string url)
+    {
+        var link = new Hyperlink(new Run(text)) { Foreground = Ui.B("B.Yellow"), NavigateUri = new Uri(url), ToolTip = url, FontFamily = (System.Windows.Media.FontFamily)Application.Current.FindResource("F.Ui"), FontSize = 12.5 };
+        link.RequestNavigate += (_, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } };
+        return link;
+    }
+
     // ---------------------------------------------------------------- Juego abierto
     /// <summary>¿Está el juego en marcha? (un proceso con su mismo ejecutable). Con el juego abierto sus DLL están en uso:
     /// escribir fallaría a medias y se desharía; mejor decirlo antes.</summary>
@@ -151,7 +159,7 @@ public partial class MainWindow
             var go = Key("Actualizar", () => RunUpdates(g, dir, [u]), 140, primary: true);
             go.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(go, Dock.Right); row.Children.Add(go);
             var text = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-            var title = Ui.Text($"{u.Entry.Name}:  {u.Installed}  →  {u.Approved}", "T.Label"); title.TextWrapping = TextWrapping.Wrap; text.Children.Add(title);
+            var title = Ui.Text($"{u.Entry.Shown}:  {u.Installed}  →  {u.Approved}", "T.Label"); title.TextWrapping = TextWrapping.Wrap; text.Children.Add(title);
             text.Children.Add(Note($"{u.Entry.Author} · {u.Entry.State} · {u.Entry.Apis}", null, 12));
             row.Children.Add(text);
             box.Children.Add(row);
@@ -167,7 +175,7 @@ public partial class MainWindow
     private async Task RunUpdates(LibraryGame g, string dir, IReadOnlyList<ModUpdate> updates)
     {
         if (busy || updates.Count == 0 || RefuseIfOpen(g)) return;
-        var lines = updates.Select(u => (u.Entry.Name, $"{u.Installed} → {u.Approved}")).ToArray();
+        var lines = updates.Select(u => (u.Entry.Shown, $"{u.Installed} → {u.Approved}")).ToArray();
         if (!Confirm.Ask(this, updates.Count == 1 ? "Actualizar mod" : "Actualizar mods", [("Juego", g.Name), .. lines],
             "Se descarga y comprueba cada paquete antes de tocar el juego. Lo que se sustituye o se retira queda guardado: «Deshacer cambios» devuelve la versión anterior. " +
             "Si un mod no queda completo, se vuelve solo a la versión anterior. Cierra el juego antes de seguir.", "Actualizar")) return;
@@ -186,11 +194,11 @@ public partial class MainWindow
                 try
                 {
                     var r = await Task.Run(() => engine.UpdateModAsync(g, dir, u, roots, progress, token));
-                    Log($"Actualizar {u.Entry.Name} en {g.Name}: {r.Message} · retirados {r.Removed.Length} · conservados (cambiados por el usuario) {string.Join(", ", r.KeptModified)}");
+                    Log($"Actualizar {u.Entry.Shown} en {g.Name}: {r.Message} · retirados {r.Removed.Length} · conservados (cambiados por el usuario) {string.Join(", ", r.KeptModified)}");
                     if (r.Ok) done.Add(r.Message + (r.KeptModified.Length > 0 ? $" Se dejaron {r.KeptModified.Length} archivos de la versión anterior que habías cambiado tú." : ""));
-                    else failed.Add((u.Entry.Name, r.Message));
+                    else failed.Add((u.Entry.Shown, r.Message));
                 }
-                catch (Exception e) when (e is not OutOfMemoryException) { LogError($"Actualizar {u.Entry.Name}", e); failed.Add((u.Entry.Name, ModBatch.Friendly(e))); }
+                catch (Exception e) when (e is not OutOfMemoryException) { LogError($"Actualizar {u.Entry.Shown}", e); failed.Add((u.Entry.Shown, ModBatch.Friendly(e))); }
             }
         }
         finally { busy = false; writing = false; }
@@ -231,7 +239,7 @@ public partial class MainWindow
         if (centralMods.Count > 0)
         {
             var items = engine.Resolve(gpu?.Arch, info.Api, SetupEngine.InstalledIlion(info.ExeDir) ?? engine.Base.Engine.Version).Where(i => i.Recipe is not null && centralMods.Contains(i.Entry.Id)).ToArray();
-            var already = items.Where(i => ModInstaller.Installed(i.Recipe!, info.ExeDir)).Select(i => i.Entry.Name).ToArray();
+            var already = items.Where(i => ModInstaller.Installed(i.Recipe!, info.ExeDir)).Select(i => i.Entry.Shown).ToArray();
             var blocked = items.Where(i => i.Compat == Compat.Incompatible && !allowOtherArch).ToArray();
             var chosen = items.Where(i => !ModInstaller.Installed(i.Recipe!, info.ExeDir) && !blocked.Contains(i)).ToList();
             var unknown = centralMods.Where(id => !items.Any(i => i.Entry.Id.Equals(id, StringComparison.OrdinalIgnoreCase))).ToArray();
@@ -241,7 +249,7 @@ public partial class MainWindow
                 Confirm.Info(this, "Mods desde ILION Central", string.Join("\n", new[]
                 {
                     already.Length > 0 ? $"Ya están instalados: {string.Join(", ", already)}." : null,
-                    blocked.Length > 0 ? $"No compatibles con este juego o tu GPU: {string.Join(", ", blocked.Select(b => $"{b.Entry.Name} ({b.Why})"))}." : null,
+                    blocked.Length > 0 ? $"No compatibles con este juego o tu GPU: {string.Join(", ", blocked.Select(b => $"{b.Entry.Shown} ({b.Why})"))}." : null,
                     unknown.Length > 0 ? $"Este Setup no los conoce: {string.Join(", ", unknown)}." : null,
                 }.OfType<string>().DefaultIfEmpty("No hay nada que instalar.")));
                 return;
@@ -250,7 +258,7 @@ public partial class MainWindow
             var notes = new List<string> { "Mods elegidos en ILION Central. Se descargan y comprueban antes de tocar el juego; todo se puede deshacer." };
             foreach (var issue in ModBatch.Analyze(requests, info.ExeDir)) notes.Add((issue.Blocking ? "No se instala " : "") + issue.Mod + ": " + issue.Message);
             if (already.Length > 0) notes.Add($"Ya instalados (se dejan como están): {string.Join(", ", already)}.");
-            if (blocked.Length > 0) notes.Add($"No compatibles (no se instalan): {string.Join(", ", blocked.Select(b => b.Entry.Name))}.");
+            if (blocked.Length > 0) notes.Add($"No compatibles (no se instalan): {string.Join(", ", blocked.Select(b => b.Entry.Shown))}.");
             if (NrWarning(requests.Select(r => r.Mod.Name)) is { } nr) notes.Add(nr);
             if (!Confirm.Ask(this, "Instalar mods de ILION Central", [("Juego", g.Name), ("Mods", string.Join(", ", requests.Select(r => r.Mod.Name)))], string.Join("\n\n", notes), "Instalar"))
             { Say("Instalación cancelada.", Level.Info); return; }

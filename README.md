@@ -101,6 +101,7 @@ dotnet publish Setup/Setup.csproj -c Release -r win-x64 --self-contained true -p
   |---|---|
   | realdody | XeMFG XMX |
   | FakeMichau | DLSSG-XeFG |
+  | versodv | [NoExcuse-FG](https://github.com/versodv/noexcuse-fg) (su licencia; se descarga sin modificar de su GitHub, con su permiso) |
   | apex-compute | ANR |
   | dashdogy | MFG-Unlocker |
   | lonewolf0622 | HelixSR |

@@ -51,6 +51,10 @@ public sealed record InstallableMod(string Repository, string Name, string Asset
     public AuthorBuild? Build { get; init; }
     /// <summary>Neural Rendering de ILION (Mochizuki): sus redes se construyen en el PC desde la nvngx_dlssnr.dll del usuario (MochiModels).</summary>
     public bool NrModels { get; init; }
+    /// <summary>NoExcuse-FG: parte de lo que necesita se prepara en el PC (NoExcuseFg).</summary>
+    public bool NoExcuse { get; init; }
+    /// <summary>Nombres con los que versiones anteriores de Setup registraron este mod: su instalación se sigue reconociendo.</summary>
+    public string[] FormerNames { get; init; } = [];
     /// <summary>Tamaño mínimo del archivo marcador cuando está construido (el del paquete sin preparar es mucho menor).</summary>
     public long BuiltMinSize { get; init; }
     /// <summary>ILION Setup: SHA-256 del paquete aprobado para ILION (manifiesto). Si GitHub publica otro, no se instala.</summary>
@@ -143,8 +147,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         {
             Required = [@"OptiScaler\custom\XeMFG XMX\dlssg\dlssg_to_xefg_intel_is_better.dll"],
             Marker = @"OptiScaler\custom\XeMFG XMX\dlssg\dlssg_to_xefg_intel_is_better.dll",
-            Note = "En ILION: Frame Generation › Implementación DLSS FG = XeMFG XMX (ruta NVNGX). Usa su propia libxess_fg de Intel (1.3.1 o 1.3.4) en su carpeta; ILION SETUP la coloca.",
-            Dependencies = [XmxXeFg], Slot = "Implementación DLSS FG",
+            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = XeMFG XMX. Usa su propia libxess_fg de Intel (1.3.1 o 1.3.4) en su carpeta; ILION SETUP la coloca.",
+            Dependencies = [XmxXeFg], Slot = "Sustituto de FG Nvngx",
         },
         // DLSSG-XeFG de FakeMichau: ILION 1.4.1.2 lo carga de OptiScaler\custom\DLSSG-XeFG\dlssg (Nvngx_FakeMichau.cpp, ProviderPath).
         // El ZIP oficial trae la DLL en la raíz. Usa la libxess_fg de su carpeta o la de OptiScaler (README: XeFG 1.3.1 o 1.3.4)
@@ -153,14 +157,14 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         {
             Required = [@"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll"],
             Marker = @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll",
-            MinIlion = "1.4.1.2", Slot = "Implementación DLSS FG",
+            MinIlion = "1.4.1.2", Slot = "Sustituto de FG Nvngx",
             Dependencies = [new(@"OptiScaler\libxess_fg.dll", "XeFG de Intel", "Intel",
                 "DLSSG-XeFG usa la libxess_fg.dll de Intel (1.3.1 o 1.3.4) de su carpeta o de la de OptiScaler, y no la incluye. ILION SETUP la descarga del SDK oficial de XeSS (github.com/intel/xess).")
             {
                 MinVersion = "1.3.1", Signer = "Intel Corporation", Official = ComponentRecipe.For("libxess_fg.dll"), Link = "https://github.com/intel/xess/releases",
                 AlsoAccept = [@"OptiScaler\custom\DLSSG-XeFG\dlssg\libxess_fg.dll"],
             }],
-            Note = "En ILION 1.4.1.2 o posterior: Frame Generation › Implementación DLSS FG = DLSSG-XeFG (ruta NVNGX). Es el original de FakeMichau, distinto de XeMFG XMX (realdody) y de MFG-Unlocker (dashdogy). DX12 y Vulkan.",
+            Note = "En ILION 1.4.1.2 o posterior: Frame Generation › Sustituto de FG Nvngx = DLSSG-XeFG (FakeMichau). Es el original de FakeMichau, distinto de XeMFG XMX (realdody) y de MFG-Unlocker (dashdogy). DirectX 12, y Vulkan desde ILION 1.5.6.",
         },
         // Apex Neural Rendering FG (apex-compute/ANR): ILION 1.4.1.1 lo carga de OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll
         // (Nvngx_ApexFg.cpp). El addon oficial trae esa carpeta completa (programas, núcleos, adaptadores y nr_fg.ini)
@@ -171,8 +175,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                         @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\size_table.json", @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\kernels\pack.nrx"],
             Marker = @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll",
             KeepIfPresent = [@"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nr_fg.ini"],
-            MinIlion = "1.4.1.1", Slot = "Implementación DLSS FG",
-            Note = "En ILION 1.4.1.1 o posterior: Frame Generation › Implementación DLSS FG = Apex Neural Rendering FG (ruta NVNGX), hasta ×6. Es generación de fotogramas neuronal; no tiene que ver con el Neural Rendering de imagen (Mochizuki). Beta de Apex Compute. Se conserva tu nr_fg.ini.",
+            MinIlion = "1.4.1.1", Slot = "Sustituto de FG Nvngx",
+            Note = "En ILION 1.4.1.1 o posterior: Frame Generation › Sustituto de FG Nvngx = ANR FG, hasta ×6. Es generación de fotogramas neuronal; no tiene que ver con el Neural Rendering de imagen (Mochizuki). Beta de Apex Compute. Se conserva tu nr_fg.ini.",
         },
         new("dashdogy/MFG-Unlocker", "MFG-Unlocker", @"^MFGUnlocker-.*\.zip$", @"OptiScaler\plugins\XeMFG\dashdogy-<versión>\MFGUnlocker.asi", false,
             [new("MFGUnlocker.dll", @"OptiScaler\plugins\XeMFG\dashdogy-{tag}\MFGUnlocker.asi"), // el cargador de ILION busca un .asi en la carpeta de la variante
@@ -181,7 +185,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Required = [@"OptiScaler\plugins\XeMFG\dashdogy-{tag}\MFGUnlocker.asi"],
             Marker = @"OptiScaler\plugins\XeMFG\dashdogy-{any}\MFGUnlocker.asi",
             Conflicts = [("MFG Unlock (mavismmg)", "MFGAdaUnlock.ini")],
-            Note = "En ILION: Frame Generation › Modelo de Intel FG = la variante dashdogy. Necesita «Cargar plugins ASI».",
+            Note = "En ILION: Frame Generation › Variante de XeMFG = la variante dashdogy. Necesita «Cargar plugins ASI».",
             Dependencies = [IntelRuntime("libxess_fg.dll", "XeFG de Intel", "1.3.1"), IntelRuntime("libxell.dll", "XeLL de Intel", null)],
         },
         new("sdli1995/dlssg_for_sm86", "DLSS for SM86", @"^dlssg-release-.*-x64\.zip$", "DLL proxy + dlssg_sm86.ini + carpeta dlssg_sm86", true,
@@ -205,8 +209,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Catalog = "artur-graniszewski/DLSS-Enabler",
             Required = [@"OptiScaler\dlss-enabler-headless.dll"],
             Marker = @"OptiScaler\dlss-enabler-headless.dll",
-            Slot = "Implementación DLSS FG",
-            Note = "En ILION: Frame Generation › Implementación DLSS FG = DLSS Enabler de Artur (o Combinado). Se toma del paquete de ILION publicado en GitHub.",
+            Slot = "Sustituto de FG Nvngx",
+            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = Enabler (o FFX + Enabler). Se toma del paquete de ILION publicado en GitHub.",
         },
         // Nukem (dlssg-to-fsr3): se publica en Nexus, pero el paquete oficial de OptiScaler trae su DLL
         // ILION la busca en su carpeta OptiScaler (Nvngx_Nukems.cpp: MainDllPath), como la trae su paquete
@@ -216,8 +220,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Catalog = "Nukem9/dlssg-to-fsr3",
             Required = [@"OptiScaler\dlssg_to_fsr3_amd_is_better.dll"],
             Marker = @"OptiScaler\dlssg_to_fsr3_amd_is_better.dll",
-            Slot = "Implementación DLSS FG",
-            Note = "En ILION: Frame Generation › Implementación DLSS FG = Nukem. Se toma del paquete oficial de OptiScaler.",
+            Slot = "Sustituto de FG Nvngx",
+            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = Nukem's. Se toma del paquete oficial de OptiScaler.",
         },
         // HelixSR: ILION los busca en ILION\Escaladores\HelixSR\<carpeta> (helixsr_upscaler.dll o el HLX FSR 4 de la 3.x)
         new("lonewolf0622/HelixSR", "HelixSR 1.9 (GPU antiguas)", @"^HelixSR-1\.9\.\d+\.zip$", @"ILION\Escaladores\HelixSR\helix1.9", false,
@@ -236,7 +240,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Tag = "v3.3.0", Short = "HLX FSR 4",
             Required = [@"ILION\Escaladores\HelixSR\HLX-FSR4\amd_fidelityfx_upscaler_dx12.dll"],
             Marker = @"ILION\Escaladores\HelixSR\HLX-FSR4\amd_fidelityfx_upscaler_dx12.dll",
-            Note = "En ILION: Escalado › Variante = HelixSR/HLX-FSR4. FSR 4 Lite de AMD sobre el motor de HelixSR, para GPU sin FSR 4. La descarga es grande (266 MB); solo se instala un archivo.",
+            Note = "En ILION: Escalado › Variante = HelixSR/HLX-FSR4. FSR 4 Lite de AMD sobre el motor de HelixSR, para GPU sin FSR 4. La descarga es grande (casi 300 MB); solo se instala un archivo.",
         },
         new("lonewolf0622/HelixSR", "FG Lite (HelixSR 2.0.0)", @"^HelixSR-2\.0\.0\.zip$", "HelixSR-fsrfg", true,
             [new("*/HelixSR-fsrfg/**", "HelixSR-fsrfg")])
@@ -246,9 +250,23 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                         @"HelixSR-fsrfg\helixsr-fg\nvngx_dlssg.dll", @"HelixSR-fsrfg\helixsr-fg\hxfg_data.bin",
                         @"HelixSR-fsrfg\helixsr-fg\310.9.16\nvngx_dlssg.dll", @"HelixSR-fsrfg\helixsr-fg\310.9.16\hxfg_data.bin"],
             Marker = @"HelixSR-fsrfg\amd_fidelityfx_dx12.dll",
-            Build = new("HelixSR-fsrfg", NoFg: false, NeedsFg: true), BuiltMinSize = 15_000_000, Slot = "Implementación DLSS FG",
-            Note = "En ILION: Frame Generation › Implementación DLSS FG = NVIDIA FG Lite (HelixSR). Solo AMD. Es la 2.0.0: la 3.x ya no trae Frame Generation. " +
+            Build = new("HelixSR-fsrfg", NoFg: false, NeedsFg: true), BuiltMinSize = 15_000_000, Slot = "Sustituto de FG Nvngx",
+            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = NVIDIA FG Lite, ×2. Solo AMD. Es la 2.0.0: la 3.x ya no trae Frame Generation. " +
                    "La red y el Frame Generation se construyen en tu PC con el setup oficial de HelixSR a partir de las DLL de NVIDIA (DLSS 310.7.0, DLSS FG 310.3 y 310.9.16 y el núcleo NGX), descargadas de NVIDIA y comprobadas por SHA-256. Tarda varios minutos la primera vez. No toca ningún juego.",
+        },
+        // NoExcuse-FG (versodv): FSR 4 ML Frame Generation para RDNA 2/3/4. ILION 1.5.6 lo lista por su carpeta (CustomProviderManifest).
+        // Se descarga sin modificar de sus Releases, con permiso escrito de su autor; lo demás se prepara aquí (NoExcuseFg)
+        new("versodv/noexcuse-fg", "NoExcuse-FG", @"^noexcuse-fg-v[\d.]+-release\.zip$", @"OptiScaler\custom\NoExcuse-FG\", true,
+            [new("OptiScaler/custom/NoExcuse-FG/**", NoExcuseFg.Folder, All: true)])
+        {
+            Required = [NoExcuseFg.Folder + @"\dlssg\nvngx_dlssg.dll", NoExcuseFg.Folder + @"\dlssg\fsr402_core.dll",
+                        NoExcuseFg.Folder + @"\ilion_provider.ini", NoExcuseFg.Folder + @"\LICENSE-NoExcuse.txt"],
+            Marker = NoExcuseFg.Folder + @"\dlssg\nvngx_dlssg.dll",
+            KeepIfPresent = [NoExcuseFg.Folder + @"\dlssg\rdna3_mlfg.ini"],
+            Archs = ["rdna4", "rdna3", "rdna2"], MinIlion = "1.5.6", NoExcuse = true, Slot = "Sustituto de FG Nvngx",
+            Note = "En ILION 1.5.6 o posterior: Frame Generation › Sustituto de FG Nvngx = NoExcuse-FG, de ×2 a ×6. Solo AMD RX 6000, RX 7000 y RX 9000, DirectX 12. " +
+                   "Creado por versodv (github.com/versodv/noexcuse-fg). Se descarga sin modificar de su publicación oficial, con su permiso; su licencia, de uso personal y no comercial, se copia con él. " +
+                   "En RX 6000 y RX 7000 sus programas se preparan una vez en tu PC (alrededor de un minuto).",
         },
         // Neural Rendering de ILION 1.5.2 o posterior: Mochizuki (DLSSNR-AMD de mochizuki0323, MIT). El paquete lo publica ILION en su GitHub con
         // solo archivos MIT (plugin, datos, herramienta de extracción y diferencias de pesos): ILION\NR\Mochizuki\<versión>\ y modelos\.
@@ -431,6 +449,10 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         var files = Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(built, f)).ToArray();
         return new(download.Tag, built, files);
     }
+
+    /// <summary>NoExcuse-FG: la carpeta lista para el juego, con lo que se prepara en este PC (NoExcuseFg).</summary>
+    public Task<ModDownload> PrepareNoExcuseAsync(ModDownload download, string exeDir, IProgress<string>? progress, CancellationToken token) =>
+        NoExcuseFg.PrepareAsync(http, download, dataDirectory, exeDir, !OperatingSystem.IsWindows() || NoExcuseFg.NeedsShaders(Ilion.Setup.Gpu.Installed().Select(Ilion.Setup.Gpu.Classify)), progress, token);
 
     /// <summary>Extrae el paquete en la caché (rutas seguras) y lo devuelve con sus archivos tal como vienen. ZIP, 7z o RAR.</summary>
     public static ModDownload Extract(string zip, string folder, string tag)

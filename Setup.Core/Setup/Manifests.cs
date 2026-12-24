@@ -64,7 +64,12 @@ public sealed record CatalogEntry(
     [property: JsonPropertyName("recomendado")] string[]? Recommended = null,
     // Formato 2 (Setup 0.4+): receta descrita por datos (mods nuevos sin recompilar) y versión mínima de Setup que la entiende
     [property: JsonPropertyName("definicion")] RecipeData? Definition = null,
-    [property: JsonPropertyName("setupMinimo")] string? MinSetup = null);
+    [property: JsonPropertyName("setupMinimo")] string? MinSetup = null,
+    // Setup 0.4.8: el nombre que se muestra, el mismo que usa el menú de ILION. «nombre» no cambia: con él registraron las instalaciones los Setup anteriores
+    [property: JsonPropertyName("titulo")] string? Title = null)
+{
+    [JsonIgnore] public string Shown => Title ?? Name;
+}
 
 public sealed record Catalog(
     [property: JsonPropertyName("formato")] int Format,

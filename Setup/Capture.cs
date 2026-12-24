@@ -26,6 +26,7 @@ public partial class MainWindow
         if (si > 0 && si + 1 < args.Length) { newerSetup = args[si + 1]; ShowNewerSetupBadge(); }
         ModeNew.IsChecked = true; ShowMode();
         await Snap(this, Path.Combine(folder, "1-instalacion-nueva.png"));
+        foreach (var part in new[] { 30, 45, 60 }) { Scroll.ScrollToVerticalOffset(Scroll.ScrollableHeight * part / 100); await Snap(this, Path.Combine(folder, $"1a-instalacion-nueva-{part}.png")); }
         Scroll.ScrollToEnd(); await Snap(this, Path.Combine(folder, "1b-instalacion-nueva-final.png"));
         ModeUpdate.IsChecked = true;
         await Snap(this, Path.Combine(folder, "2-actualizar.png"));

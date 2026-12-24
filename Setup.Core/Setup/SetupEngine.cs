@@ -75,12 +75,12 @@ public sealed class SetupEngine
     {
         if (Unusable(e) is not null) return null;
         InstallableMod recipe;
-        if (e.Definition is { } data) recipe = Recipes.Build(e, data);
+        if (e.Definition is { } data) recipe = Recipes.Build(e, data) with { Name = e.Shown, FormerNames = [e.Name] };
         else if (e.Recipe is null) return null;
         else
         {
             var known = ModInstaller.Known.First(r => r.Name == e.Recipe);
-            recipe = known with { Name = e.Name, Tag = e.Version ?? known.Tag, ApprovedSha256 = e.Sha256, ApprovedAsset = e.Asset };
+            recipe = known with { Name = e.Shown, FormerNames = [e.Name], Tag = e.Version ?? known.Tag, ApprovedSha256 = e.Sha256, ApprovedAsset = e.Asset };
         }
         // Dos versiones del mismo mod (MFG-Unlocker 1.7.0 y 1.7.1) se distinguen por su carpeta de versión
         if (recipe.Marker.Contains("{any}") && e.Version is { } v) recipe = recipe with { Marker = recipe.Marker.Replace("{any}", v) };
