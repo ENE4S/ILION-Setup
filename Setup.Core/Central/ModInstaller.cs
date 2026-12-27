@@ -147,8 +147,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         {
             Required = [@"OptiScaler\custom\XeMFG XMX\dlssg\dlssg_to_xefg_intel_is_better.dll"],
             Marker = @"OptiScaler\custom\XeMFG XMX\dlssg\dlssg_to_xefg_intel_is_better.dll",
-            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = XeMFG XMX. Usa su propia libxess_fg de Intel (1.3.1 o 1.3.4) en su carpeta; ILION SETUP la coloca.",
-            Dependencies = [XmxXeFg], Slot = "Sustituto de FG Nvngx",
+            Note = "En ILION: Frame Generation › Generador = XeMFG XMX. Usa su propia libxess_fg de Intel (1.3.1 o 1.3.4) en su carpeta; ILION SETUP la coloca.",
+            Dependencies = [XmxXeFg], Slot = "Generador de Frame Generation",
         },
         // DLSSG-XeFG de FakeMichau: ILION 1.4.1.2 lo carga de OptiScaler\custom\DLSSG-XeFG\dlssg (Nvngx_FakeMichau.cpp, ProviderPath).
         // El ZIP oficial trae la DLL en la raíz. Usa la libxess_fg de su carpeta o la de OptiScaler (README: XeFG 1.3.1 o 1.3.4)
@@ -157,14 +157,14 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
         {
             Required = [@"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll"],
             Marker = @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll",
-            MinIlion = "1.4.1.2", Slot = "Sustituto de FG Nvngx",
+            MinIlion = "1.4.1.2", Slot = "Generador de Frame Generation",
             Dependencies = [new(@"OptiScaler\libxess_fg.dll", "XeFG de Intel", "Intel",
                 "DLSSG-XeFG usa la libxess_fg.dll de Intel (1.3.1 o 1.3.4) de su carpeta o de la de OptiScaler, y no la incluye. ILION SETUP la descarga del SDK oficial de XeSS (github.com/intel/xess).")
             {
                 MinVersion = "1.3.1", Signer = "Intel Corporation", Official = ComponentRecipe.For("libxess_fg.dll"), Link = "https://github.com/intel/xess/releases",
                 AlsoAccept = [@"OptiScaler\custom\DLSSG-XeFG\dlssg\libxess_fg.dll"],
             }],
-            Note = "En ILION 1.4.1.2 o posterior: Frame Generation › Sustituto de FG Nvngx = DLSSG-XeFG (FakeMichau). Es el original de FakeMichau, distinto de XeMFG XMX (realdody) y de MFG-Unlocker (dashdogy). DirectX 12, y Vulkan desde ILION 1.5.6.",
+            Note = "En ILION 1.4.1.2 o posterior: Frame Generation › Generador = DLSSG-XeFG (FakeMichau). Es el original de FakeMichau, distinto de XeMFG XMX (realdody) y de MFG-Unlocker (dashdogy). DirectX 12, y Vulkan desde ILION 1.5.6.",
         },
         // Apex Neural Rendering FG (apex-compute/ANR): ILION 1.4.1.1 lo carga de OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll
         // (Nvngx_ApexFg.cpp). El addon oficial trae esa carpeta completa (programas, núcleos, adaptadores y nr_fg.ini)
@@ -175,8 +175,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                         @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\size_table.json", @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\kernels\pack.nrx"],
             Marker = @"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll",
             KeepIfPresent = [@"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nr_fg.ini"],
-            MinIlion = "1.4.1.1", Slot = "Sustituto de FG Nvngx",
-            Note = "En ILION 1.4.1.1 o posterior: Frame Generation › Sustituto de FG Nvngx = ANR FG, hasta ×6. Es generación de fotogramas neuronal; no tiene que ver con el Neural Rendering de imagen (Mochizuki). Beta de Apex Compute. Se conserva tu nr_fg.ini.",
+            MinIlion = "1.4.1.1", Slot = "Generador de Frame Generation",
+            Note = "En ILION 1.4.1.1 o posterior: Frame Generation › Generador = ANR FG, hasta ×6. Es generación de fotogramas neuronal; no tiene que ver con el Neural Rendering de imagen (Mochizuki). Beta de Apex Compute. Se conserva tu nr_fg.ini.",
         },
         new("dashdogy/MFG-Unlocker", "MFG-Unlocker", @"^MFGUnlocker-.*\.zip$", @"OptiScaler\plugins\XeMFG\dashdogy-<versión>\MFGUnlocker.asi", false,
             [new("MFGUnlocker.dll", @"OptiScaler\plugins\XeMFG\dashdogy-{tag}\MFGUnlocker.asi"), // el cargador de ILION busca un .asi en la carpeta de la variante
@@ -209,8 +209,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Catalog = "artur-graniszewski/DLSS-Enabler",
             Required = [@"OptiScaler\dlss-enabler-headless.dll"],
             Marker = @"OptiScaler\dlss-enabler-headless.dll",
-            Slot = "Sustituto de FG Nvngx",
-            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = Enabler (o FFX + Enabler). Se toma del paquete de ILION publicado en GitHub.",
+            Slot = "Generador de Frame Generation",
+            Note = "En ILION: Frame Generation › Generador = Enabler. Se toma del paquete de ILION publicado en GitHub.",
         },
         // Nukem (dlssg-to-fsr3): se publica en Nexus, pero el paquete oficial de OptiScaler trae su DLL
         // ILION la busca en su carpeta OptiScaler (Nvngx_Nukems.cpp: MainDllPath), como la trae su paquete
@@ -220,8 +220,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Catalog = "Nukem9/dlssg-to-fsr3",
             Required = [@"OptiScaler\dlssg_to_fsr3_amd_is_better.dll"],
             Marker = @"OptiScaler\dlssg_to_fsr3_amd_is_better.dll",
-            Slot = "Sustituto de FG Nvngx",
-            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = Nukem's. Se toma del paquete oficial de OptiScaler.",
+            Slot = "Generador de Frame Generation",
+            Note = "En ILION: Frame Generation › Generador = Nukem's. Se toma del paquete oficial de OptiScaler.",
         },
         // HelixSR: ILION los busca en ILION\Escaladores\HelixSR\<carpeta> (helixsr_upscaler.dll o el HLX FSR 4 de la 3.x)
         new("lonewolf0622/HelixSR", "HelixSR 1.9 (GPU antiguas)", @"^HelixSR-1\.9\.\d+\.zip$", @"ILION\Escaladores\HelixSR\helix1.9", false,
@@ -231,7 +231,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Required = [@"ILION\Escaladores\HelixSR\helix1.9\helixsr_upscaler.dll"],
             Marker = @"ILION\Escaladores\HelixSR\helix1.9\helixsr_upscaler.dll",
             Build = new(".", NoFg: true, NeedsFg: false), BuiltMinSize = 10_000_000,
-            Note = "En ILION: Escalado › Variante = HelixSR/helix1.9. Pensado para GPU sin FSR 4 (RDNA 1/2, GTX, Arc). Sustituye a FSR 3.1 en DirectX 12. " +
+            Note = "En ILION: Escalado › Versión = HelixSR/helix1.9. Pensado para GPU sin FSR 4 (RDNA 1/2, GTX, Arc). Sustituye a FSR 3.1 en DirectX 12. " +
                    "La red de NVIDIA se construye en tu PC con el setup oficial de HelixSR (descarga la DLL de DLSS 310.7.0 del GitHub de NVIDIA; unos minutos la primera vez). No toca ningún juego.",
         },
         new("lonewolf0622/HelixSR", "HLX FSR 4 (HelixSR 3.3)", @"^HelixSR-3\.3\.0\.zip$", @"ILION\Escaladores\HelixSR\HLX-FSR4", false,
@@ -240,7 +240,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Tag = "v3.3.0", Short = "HLX FSR 4",
             Required = [@"ILION\Escaladores\HelixSR\HLX-FSR4\amd_fidelityfx_upscaler_dx12.dll"],
             Marker = @"ILION\Escaladores\HelixSR\HLX-FSR4\amd_fidelityfx_upscaler_dx12.dll",
-            Note = "En ILION: Escalado › Variante = HelixSR/HLX-FSR4. FSR 4 Lite de AMD sobre el motor de HelixSR, para GPU sin FSR 4. La descarga es grande (casi 300 MB); solo se instala un archivo.",
+            Note = "En ILION: Escalado › Versión = HelixSR/HLX-FSR4. FSR 4 Lite de AMD sobre el motor de HelixSR, para GPU sin FSR 4. La descarga es grande (casi 300 MB); solo se instala un archivo.",
         },
         new("lonewolf0622/HelixSR", "FG Lite (HelixSR 2.0.0)", @"^HelixSR-2\.0\.0\.zip$", "HelixSR-fsrfg", true,
             [new("*/HelixSR-fsrfg/**", "HelixSR-fsrfg")])
@@ -250,8 +250,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                         @"HelixSR-fsrfg\helixsr-fg\nvngx_dlssg.dll", @"HelixSR-fsrfg\helixsr-fg\hxfg_data.bin",
                         @"HelixSR-fsrfg\helixsr-fg\310.9.16\nvngx_dlssg.dll", @"HelixSR-fsrfg\helixsr-fg\310.9.16\hxfg_data.bin"],
             Marker = @"HelixSR-fsrfg\amd_fidelityfx_dx12.dll",
-            Build = new("HelixSR-fsrfg", NoFg: false, NeedsFg: true), BuiltMinSize = 15_000_000, Slot = "Sustituto de FG Nvngx",
-            Note = "En ILION: Frame Generation › Sustituto de FG Nvngx = NVIDIA FG Lite, ×2. Solo AMD. Es la 2.0.0: la 3.x ya no trae Frame Generation. " +
+            Build = new("HelixSR-fsrfg", NoFg: false, NeedsFg: true), BuiltMinSize = 15_000_000, Slot = "Generador de Frame Generation",
+            Note = "En ILION: Frame Generation › Generador = NVIDIA FG Lite, ×2. Solo AMD. Es la 2.0.0: la 3.x ya no trae Frame Generation. " +
                    "La red y el Frame Generation se construyen en tu PC con el setup oficial de HelixSR a partir de las DLL de NVIDIA (DLSS 310.7.0, DLSS FG 310.3 y 310.9.16 y el núcleo NGX), descargadas de NVIDIA y comprobadas por SHA-256. Tarda varios minutos la primera vez. No toca ningún juego.",
         },
         // NoExcuse-FG (versodv): FSR 4 ML Frame Generation para RDNA 2/3/4. ILION 1.5.6 lo lista por su carpeta (CustomProviderManifest).
@@ -263,8 +263,8 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                         NoExcuseFg.Folder + @"\ilion_provider.ini", NoExcuseFg.Folder + @"\LICENSE-NoExcuse.txt"],
             Marker = NoExcuseFg.Folder + @"\dlssg\nvngx_dlssg.dll",
             KeepIfPresent = [NoExcuseFg.Folder + @"\dlssg\rdna3_mlfg.ini"],
-            Archs = ["rdna4", "rdna3", "rdna2"], MinIlion = "1.5.6", NoExcuse = true, Slot = "Sustituto de FG Nvngx",
-            Note = "En ILION 1.5.6 o posterior: Frame Generation › Sustituto de FG Nvngx = NoExcuse-FG, de ×2 a ×6. Solo AMD RX 6000, RX 7000 y RX 9000, DirectX 12. " +
+            Archs = ["rdna4", "rdna3", "rdna2"], MinIlion = "1.5.6", NoExcuse = true, Slot = "Generador de Frame Generation",
+            Note = "En ILION 1.5.6 o posterior: Frame Generation › Generador = NoExcuse-FG, de ×2 a ×6. Solo AMD RX 6000, RX 7000 y RX 9000, DirectX 12. " +
                    "Creado por versodv (github.com/versodv/noexcuse-fg). Se descarga sin modificar de su publicación oficial, con su permiso; su licencia, de uso personal y no comercial, se copia con él. " +
                    "En RX 6000 y RX 7000 sus programas se preparan una vez en tu PC (alrededor de un minuto).",
         },
