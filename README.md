@@ -2,6 +2,10 @@
 
 Instalador de **OptiScaler ILION** para Windows x64: instala ILION, su base exacta de OptiScaler, sus variantes y los mods compatibles con tu GPU, y lo deja todo verificado y restaurable.
 
+> **English:** installer of OptiScaler ILION for Windows x64: ILION, its exact OptiScaler base, its variants and the mods compatible with your GPU, all checked by SHA-256 and restorable. The program is available in Spanish, Portuguese, Russian and English. **[Download ILION-Setup.exe](https://github.com/ENE4S/ILION-Setup/releases/latest/download/ILION-Setup.exe)** (always the latest version).
+
+[Discord](https://discord.gg/rACPjTntFP) · [canaldeene.com](https://canaldeene.com) · [YouTube](https://www.youtube.com/@canaldeene)
+
 ## ⬇ Descargar
 
 **[Descargar ILION Setup (ILION-Setup.exe)](https://github.com/ENE4S/ILION-Setup/releases/latest/download/ILION-Setup.exe)** · siempre la última versión
@@ -26,12 +30,18 @@ Notas de cada versión: [Releases](https://github.com/ENE4S/ILION-Setup/releases
 
 El ejecutable no lleva firma digital de editor, así que Windows puede mostrar «Windows protegió su PC». Pulsa **Más información → Ejecutar de todas formas**. Comprueba antes que el SHA-256 del archivo coincide con el de la publicación.
 
+## Ayuda y avisos de fallos
+
+- Dudas: [Discord](https://discord.gg/rACPjTntFP).
+- Fallos de Setup: [Issues](https://github.com/ENE4S/ILION-Setup/issues). Adjunta `ilion-setup.log`, que está en `%LOCALAPPDATA%\ILION.Setup`; revísalo antes, porque puede llevar rutas de tu PC.
+- Fallos del menú o del juego con ILION: [Issues de ILION](https://github.com/ENE4S/Optiscaler-ILION/issues).
+
 ## Qué se instala y de dónde
 
 | Componente | Origen |
 |---|---|
 | ILION (dxgi.dll y OptiScaler.ini) | Publicación oficial de [ENE4S/Optiscaler-ILION](https://github.com/ENE4S/Optiscaler-ILION/releases) |
-| Base de OptiScaler (commit f6f75dd) | optiscaler/OptiScaler-nightly (nightly-20261009), FidelityFX SDK v2.4.0, Streamline SDK 2.14.1 |
+| Base de OptiScaler (commit f6f75dd) | optiscaler/OptiScaler-nightly (nightly-20261009), FidelityFX SDK v2.4.0, Streamline SDK 2.14.16 |
 | FSR 4.1.1 oficial, Exact, Lossy, Lossy2 | FidelityFX SDK v2.3.0 (AMD) y zgauthier2000/fsr4-shader-performance-overrides |
 | FSR 4.1.1B, XeMFG Clásica/WMMA, DLSS Enabler, asistente de ReShade | Publicación `ilion-componentes-1` de ENE4S/Optiscaler-ILION |
 | Mods (XeMFG XMX, FakeMichau, ANR, MFG-Unlocker, HelixSR, DLSS for SM86…) | GitHub de cada autor, en su versión aprobada |

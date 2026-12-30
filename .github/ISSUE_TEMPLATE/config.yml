@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Dudas y ayuda / Questions and help (Discord)
+    url: https://discord.gg/rACPjTntFP
+    about: Comunidad de Canal de Ene / Canal de Ene community
+  - name: Fallos dentro del juego / In-game bugs (ILION)
+    url: https://github.com/ENE4S/Optiscaler-ILION/issues
+    about: Si falla el menú o el juego con ILION / If the menu or the game fails with ILION
