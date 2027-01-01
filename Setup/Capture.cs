@@ -40,6 +40,18 @@ public partial class MainWindow
         demo.Finish(new BatchResult("demo", ["OptiScaler ILION 1.4.1.2 beta y la base congelada (52 archivos)", "XeMFG XMX", "HelixSR 1.9"], [], [], [], []));
         await Task.Delay(600); await Snap(demo.View, Path.Combine(folder, "4b-progreso-final.png"));
         demo.ForceClose();
+        // Las licencias de NVIDIA para D4R (solo sale si este PC no tiene sus archivos: D4R_HOME en una carpeta vacía lo simula)
+        if (engine.Installable().FirstOrDefault(r => r.D4r) is { } d4r && D4rPlugin.NeedsConsent([d4r]))
+        {
+            _ = Dispatcher.BeginInvoke(async () =>
+            {
+                await Task.Delay(500);
+                if (OwnedWindows.Cast<Window>().LastOrDefault() is not { } dialog) return;
+                await Snap(dialog, Path.Combine(folder, "5-licencias-d4r.png"));
+                dialog.Close();
+            });
+            AcceptNvidia([new BatchRequest(d4r)]);
+        }
         Close();
     }
 

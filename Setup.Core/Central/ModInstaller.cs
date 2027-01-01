@@ -53,6 +53,8 @@ public sealed record InstallableMod(string Repository, string Name, string Asset
     public bool NrModels { get; init; }
     /// <summary>NoExcuse-FG: parte de lo que necesita se prepara en el PC (NoExcuseFg).</summary>
     public bool NoExcuse { get; init; }
+    /// <summary>D4R (DLSS en Radeon): lo prepara el instalador de su autor fuera del juego, con archivos de NVIDIA que acepta la persona (D4rPlugin).</summary>
+    public bool D4r { get; init; }
     /// <summary>Nombres con los que versiones anteriores de Setup registraron este mod: su instalación se sigue reconociendo.</summary>
     public string[] FormerNames { get; init; } = [];
     /// <summary>Tamaño mínimo del archivo marcador cuando está construido (el del paquete sin preparar es mucho menor).</summary>
@@ -151,9 +153,11 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Dependencies = [XmxXeFg], Slot = "Generador de Frame Generation",
         },
         // DLSSG-XeFG de FakeMichau: ILION 1.4.1.2 lo carga de OptiScaler\custom\DLSSG-XeFG\dlssg (Nvngx_FakeMichau.cpp, ProviderPath).
-        // El ZIP oficial trae la DLL en la raíz. Usa la libxess_fg de su carpeta o la de OptiScaler (README: XeFG 1.3.1 o 1.3.4)
+        // El ZIP oficial trae la DLL en la raíz (hasta su build-6) o en custom\dlssg-to-xefg\dlssg. Usa la libxess_fg de su carpeta o la de OptiScaler (README: XeFG 1.3.1 o 1.3.4)
         new("FakeMichau/dlssg-to-xefg", "DLSSG-XeFG (FakeMichau)", @"^dlssg-to-xefg-\d+\.zip$", @"OptiScaler\custom\DLSSG-XeFG\dlssg\ (DLL)", false,
-            [new("dlssg_to_xefg_intel_is_better.dll", @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll")])
+            [new("dlssg_to_xefg_intel_is_better.dll", @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll"),
+             new("custom/dlssg-to-xefg/dlssg/dlssg_to_xefg_intel_is_better.dll", @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll"), // desde su build-37
+             new("custom/dlssg-to-xefg/LICENSE", @"OptiScaler\custom\DLSSG-XeFG\LICENSE")])
         {
             Required = [@"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll"],
             Marker = @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll",
@@ -268,6 +272,18 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                    "Creado por versodv (github.com/versodv/noexcuse-fg). Se descarga sin modificar de su publicación oficial, con su permiso; su licencia, de uso personal y no comercial, se copia con él. " +
                    "En RX 6000 y RX 7000 sus programas se preparan una vez en tu PC (alrededor de un minuto).",
         },
+        // D4R (countervolts): DLSS 4 y 4.5 en Radeon como plugin de OptiScaler. ILION 1.5.9 lo muestra en Escalado (menu/ilion_d4r_models.inl)
+        // y solo con una Radeon. Se descarga sin modificar; los archivos de NVIDIA los descarga su instalador si la persona acepta (D4rPlugin)
+        new("countervolts/d4r", "D4R (DLSS para AMD)", @"^d4r-[\d.]+-windows-asi\.zip$", @"OptiScaler\plugins\d4r.asi y OptiScaler\plugins\d4r\", true,
+            [new(D4rPlugin.Folder + "/**", D4rPlugin.Folder, All: true)])
+        {
+            Required = [D4rPlugin.Folder + @"\d4r.asi", D4rPlugin.Folder + @"\d4r\nvngx.dll", D4rPlugin.Folder + @"\d4r\nvngx_dlss.dll", D4rPlugin.Folder + @"\d4r\ngx\_nvngx.dll"],
+            Marker = D4rPlugin.Folder + @"\d4r.asi",
+            KeepIfPresent = [D4rPlugin.Folder + @"\d4r\d4r.ini"],
+            Archs = ["rdna4", "rdna3"], MinIlion = "1.5.9", D4r = true,
+            Note = "En ILION 1.5.9 o posterior: Escalado › Versión = DLSS 4 o DLSS 4.5 (D4R). Solo AMD RX 7000 y RX 9000, DirectX 12. Creado por countervolts (github.com/countervolts/d4r). " +
+                   "Necesita archivos de NVIDIA (casi 1,1 GB, una sola vez): se descargan de NVIDIA cuando aceptas sus licencias. Prepararlo tarda varios minutos la primera vez y ocupa cerca de 800 MB en cada juego.",
+        },
         // Neural Rendering de ILION 1.5.2 o posterior: Mochizuki (DLSSNR-AMD de mochizuki0323, MIT). El paquete lo publica ILION en su GitHub con
         // solo archivos MIT (plugin, datos, herramienta de extracción y diferencias de pesos): ILION\NR\Mochizuki\<versión>\ y modelos\.
         // Las redes de NVIDIA se sacan en el PC de la nvngx_dlssnr.dll del usuario (MochiModels). Una versión nueva de Mochizuki = otro
@@ -295,7 +311,6 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
     /// <summary>Proyectos cuyo trabajo ya va dentro de ILION o de su paquete (se ven en el catálogo, pero no hay nada que instalar aparte).</summary>
     public static readonly Dictionary<string, string> Integrated = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["countervolts/d4r"] = "d4r (DLSS en AMD RDNA 3 y RDNA 4) va en el paquete de ILION, en d4r\\ e ILION\\Escaladores\\DLSS4\\.",
         ["optiscaler/fakenvapi"] = "fakenvapi (Anti-Lag 2 y XeLL en GPU que no son NVIDIA) viene con OptiScaler y con el paquete de ILION.",
         ["dashdogy/OptiScaler"] = "El puente Vulkan → D3D12 de XeFG de este fork está integrado en ILION (XeMFG en Vulkan).",
     };
@@ -453,6 +468,10 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
     /// <summary>NoExcuse-FG: la carpeta lista para el juego, con lo que se prepara en este PC (NoExcuseFg).</summary>
     public Task<ModDownload> PrepareNoExcuseAsync(ModDownload download, string exeDir, IProgress<string>? progress, CancellationToken token) =>
         NoExcuseFg.PrepareAsync(http, download, dataDirectory, exeDir, !OperatingSystem.IsWindows() || NoExcuseFg.NeedsShaders(Ilion.Setup.Gpu.Installed().Select(Ilion.Setup.Gpu.Classify)), progress, token);
+
+    /// <summary>D4R: preparado por el instalador de su autor en la caché (D4rPlugin). Se rehace si cambia la gráfica.</summary>
+    public Task<ModDownload> PrepareD4rAsync(ModDownload download, string exeDir, IProgress<string>? progress, CancellationToken token) =>
+        D4rPlugin.PrepareAsync(download, exeDir, !OperatingSystem.IsWindows() ? "" : string.Join("+", Ilion.Setup.Gpu.Installed().Select(Ilion.Setup.Gpu.Classify).OfType<string>().Distinct().Order()), progress, token);
 
     /// <summary>Extrae el paquete en la caché (rutas seguras) y lo devuelve con sus archivos tal como vienen. ZIP, 7z o RAR.</summary>
     public static ModDownload Extract(string zip, string folder, string tag)

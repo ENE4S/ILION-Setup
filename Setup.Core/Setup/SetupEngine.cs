@@ -38,6 +38,8 @@ public sealed class SetupEngine
     public OperationEngine Operations { get; }
     public OptiScalerInstaller Installer { get; }
     public ComponentUpdateService Updates { get; }
+    /// <summary>La GPU de este PC (la fija la ventana al detectarla): decide qué versión de un mod toca cuando hay una por arquitectura.</summary>
+    public GpuArch? Arch { get; set; }
 
     public SetupEngine(string data, HttpClient http, BaseManifest baseManifest, Catalog catalog)
     {
@@ -80,21 +82,36 @@ public sealed class SetupEngine
         else
         {
             var known = ModInstaller.Known.First(r => r.Name == e.Recipe);
-            recipe = known with { Name = e.Shown, FormerNames = [e.Name], Tag = e.Version ?? known.Tag, ApprovedSha256 = e.Sha256, ApprovedAsset = e.Asset };
+            recipe = known with { Name = e.Shown, FormerNames = e.Replaces is null ? [e.Name] : [e.Name, known.Name], Tag = e.Version ?? known.Tag, ApprovedSha256 = e.Sha256, ApprovedAsset = e.Asset };
         }
         // Dos versiones del mismo mod (MFG-Unlocker 1.7.0 y 1.7.1) se distinguen por su carpeta de versión
         if (recipe.Marker.Contains("{any}") && e.Version is { } v) recipe = recipe with { Marker = recipe.Marker.Replace("{any}", v) };
         return recipe;
     }
 
+    /// <summary>Las entradas del catálogo para una GPU: donde una sustituye a otra queda solo la que toca.</summary>
+    public CatalogEntry[] Entries(GpuArch? arch)
+    {
+        bool Takes(CatalogEntry e) => e.Replaces is not null && arch is not null && Gpu.Fits(e.Archs, arch) && Unusable(e) is null;
+        var replaced = Catalog.Mods.Where(Takes).Select(e => e.Replaces).ToHashSet();
+        return [.. Catalog.Mods.Where(e => e.Replaces is null ? !replaced.Contains(e.Id) : Takes(e))];
+    }
+
+    /// <summary>Id en el catálogo de ÓRBITA, el generador propio de ILION: se pone también al actualizar un juego que no lo tenía.</summary>
+    public const string OrbitaId = "orbita";
+
+    /// <summary>ÓRBITA, si este juego puede usarla y aún no la tiene (null = nada que poner).</summary>
+    public InstallableMod? MissingOrbita(string exeDir, string? api, string? ilionVersion) =>
+        Resolve(Arch, api, ilionVersion).FirstOrDefault(i => i.Entry.Id == OrbitaId) is { Recipe: { } r, Compat: not Compat.Incompatible } && !ModInstaller.Installed(r, exeDir) ? r : null;
+
     /// <summary>Recetas instalables del catálogo actual.</summary>
-    public InstallableMod[] Installable() => [.. Catalog.Mods.Select(RecipeFor).OfType<InstallableMod>()];
+    public InstallableMod[] Installable() => [.. Entries(Arch).Select(RecipeFor).OfType<InstallableMod>()];
 
     /// <summary>El catálogo para un juego y una GPU: compatibilidad fundada en la tabla de cada mod y la API del juego.</summary>
     public CatalogItem[] Resolve(GpuArch? arch, string? api, string? ilionVersion)
     {
         // El Neural Rendering de ILION solo existe para RDNA 3/4: en otra GPU reconocida no se ofrece (ni desactivado)
-        return [.. Catalog.Mods.Where(e => !(arch is not null && RecipeFor(e) is { NrModels: true } && !Gpu.Fits(e.Archs, arch))).Select(e =>
+        return [.. Entries(arch).Where(e => !(arch is not null && RecipeFor(e) is { NrModels: true } && !Gpu.Fits(e.Archs, arch))).Select(e =>
         {
             var recipe = RecipeFor(e);
             if (recipe is null) return new CatalogItem(e, null, Compat.Informative, Unusable(e), false);
@@ -145,29 +162,7 @@ public sealed class SetupEngine
         return InspectEngine(dll) with { PackageFolder = folder };
     }
 
-    /// <summary>DLSS 4 Modelo K (d4r) desde la copia del usuario: lleva DLL de NVIDIA, así que solo se instala en local. Restaurable.</summary>
-    public OperationManifest InstallDlss4Local(LibraryGame game, string exeDir, string folder)
-    {
-        var source = FindD4r(folder) ?? throw new InvalidDataException("En esa carpeta no está DLSS 4 Modelo K (falta d4r.ini). Elige la carpeta Modelo_K de tu copia de ILION › Escaladores › DLSS4.");
-        const string target = @"ILION\Escaladores\DLSS4\Modelo_K";
-        var writes = Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Select(f =>
-        {
-            var rel = Path.Combine(target, Path.GetRelativePath(source, f));
-            var existing = Path.Combine(exeDir, rel);
-            return new PlannedWrite(rel, f, File.Exists(existing) ? ComponentUpdateService.Sha256(existing) : null);
-        }).ToList();
-        return Operations.Apply(GameId(game), exeDir, "DLSS 4 local", $"DLSS 4 Modelo K desde tu copia ({writes.Count} archivos)", writes, "instalación local", source);
-    }
-
-    /// <summary>La carpeta Modelo_K (la que tiene d4r.ini) dentro de la elegida.</summary>
-    public static string? FindD4r(string folder)
-    {
-        if (!Directory.Exists(folder)) return null;
-        if (File.Exists(Path.Combine(folder, "d4r.ini"))) return folder;
-        return Directory.EnumerateFiles(folder, "d4r.ini", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true })
-            .Select(Path.GetDirectoryName).FirstOrDefault();
-    }
-
+    /// <summary>DLSS 4 Modelo K de una instalación local hecha con Setup 0.4 (ILION la sigue usando; lo nuevo es D4R como mod).</summary>
     public static bool Dlss4Installed(string exeDir) => File.Exists(Path.Combine(exeDir, "ILION", "Escaladores", "DLSS4", "Modelo_K", "d4r.ini"));
 
     // ---------------------------------------------------------------- Instalación nueva
@@ -337,7 +332,7 @@ public sealed class SetupEngine
         var id = GameId(game);
         var ilion = new Lazy<string?>(() => InstalledIlion(exeDir));
         var list = new List<ModUpdate>();
-        foreach (var e in Catalog.Mods)
+        foreach (var e in Entries(Arch))
         {
             if (RecipeFor(e) is not { } r || r.Tag is not { } approved || !ModInstaller.Installed(r, exeDir)) continue;
             var last = ModBatch.LastInstall(Operations, id, r);

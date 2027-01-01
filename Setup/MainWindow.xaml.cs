@@ -33,7 +33,7 @@ public partial class MainWindow : Window
 
     // Instalación nueva
     private LibraryGame? game; private string? exeDir; private EngineSource? engineSource;
-    private bool withStreamline = true, withAgility, allowOtherArch, withVariants = true; private string proxy = "dxgi.dll"; private string? dlss4Folder;
+    private bool withStreamline = true, withAgility, allowOtherArch, withVariants = true; private string proxy = "dxgi.dll";
     private const string Official = "github:";
     private readonly List<(CheckBox Box, CatalogItem Item)> modChecks = [];
     // Operación en curso
@@ -90,7 +90,7 @@ public partial class MainWindow : Window
         var (c, co) = Manifests.ChooseCatalog(Resource("catalogo-2.json"), (Path.Combine(folder, "catalogo-2.json"), "externo"), (Path.Combine(folder, "catalogo.json"), "externo"));
         baseOrigin = bo.StartsWith("externo") ? "GitHub, firmado" : bo; catalogOrigin = co.StartsWith("externo") ? "GitHub, firmado" : co;
         Lang.Merge(c.Texts);
-        return new SetupEngine(data, http, b, c);
+        return new SetupEngine(data, http, b, c) { Arch = gpu?.Arch };
     }
 
     /// <summary>Barra inferior: base, versión de ILION (en amarillo) y fecha de los manifiestos, corta para que no se recorte.</summary>
@@ -186,6 +186,7 @@ public partial class MainWindow : Window
         var manifests = RefreshManifests();
         gpu = await Task.Run(() => OperatingSystem.IsWindows() ? Gpu.Detect(table, Gpu.Installed()) : new GpuDetection("No detectada", null, []));
         GpuName.Text = gpu.Name;
+        engine.Arch = gpu.Arch;
         GpuArch.Text = gpu.Arch is { } a ? $"{Gpu.BrandName(a.Marca)} · {a.Nombre}" : "Arquitectura no reconocida";
         await ScanGames();
         engineCandidates = [.. packages.History(), .. await Task.Run(() => { try { return IlionPackageStore.Discover(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException) { return []; } })];
@@ -384,40 +385,12 @@ public partial class MainWindow : Window
         oa.Checked += (_, _) => { allowOtherArch = true; ShowMode(); }; oa.Unchecked += (_, _) => { allowOtherArch = false; ShowMode(); }; adv.Children.Add(oa);
         var va = new CheckBox { Style = Ui.S("Check"), Content = "Variantes de ILION: FSR 4 (oficial, 4.1.1B, Exact, Lossy, Lossy2), XeMFG Clásica/WMMA y OptiPatcher", IsChecked = withVariants, Margin = new Thickness(0, 8, 0, 0) };
         va.Checked += (_, _) => withVariants = true; va.Unchecked += (_, _) => withVariants = false; adv.Children.Add(va);
-        adv.Children.Add(Dlss4Box(() => ShowMode()));
         Page.Children.Add(Section("6 · OPCIONES AVANZADAS", adv));
 
         var go = Key("Continuar", ContinueNew, 220, primary: true);
         go.Height = 44; go.FontSize = 17; go.HorizontalAlignment = HorizontalAlignment.Right; go.Margin = new Thickness(0, 4, 0, 8);
         go.IsEnabled = game is not null && exeDir is not null && engineSource is { Problem: null } && !busy;
         Page.Children.Add(go);
-    }
-
-    /// <summary>DLSS 4 Modelo K: lleva DLL de NVIDIA que no se pueden redistribuir, así que es la única instalación local.</summary>
-    private StackPanel Dlss4Box(Action changed)
-    {
-        var box = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
-        var row = new WrapPanel();
-        var l = Ui.Text("DLSS 4 Modelo K (d4r) · instalación local", "T.Label"); l.VerticalAlignment = VerticalAlignment.Center; l.Margin = new Thickness(0, 0, 12, 0);
-        row.Children.Add(l);
-        row.Children.Add(Key(dlss4Folder is null ? "Elegir carpeta…" : "Cambiar…", () =>
-        {
-            var dialog = new OpenFolderDialog { Title = "Carpeta Modelo_K de tu copia de ILION (ILION › Escaladores › DLSS4 › Modelo_K)" };
-            if (dialog.ShowDialog(this) == true)
-            {
-                if (SetupEngine.FindD4r(dialog.FolderName) is { } found) dlss4Folder = found;
-                else Confirm.Info(this, "DLSS 4 Modelo K", "En esa carpeta no está DLSS 4 Modelo K (falta d4r.ini).", error: true);
-            }
-            changed(); return Task.CompletedTask;
-        }, 160));
-        if (dlss4Folder is not null) row.Children.Add(Key("Quitar", () => { dlss4Folder = null; changed(); return Task.CompletedTask; }, 100));
-        box.Children.Add(row);
-        var rdna = gpu?.Arch?.Id is "rdna3" or "rdna4";
-        box.Children.Add(Note(dlss4Folder is { } f ? $"Se copiará desde: {f}" + (rdna ? "" : "  ·  Pensado para AMD RDNA 3 / RDNA 4: en tu GPU no está verificado.")
-            : "Lleva DLL propietarias de NVIDIA, que no se pueden redistribuir: Setup no las descarga. Si tienes tu copia (carpeta Modelo_K), elígela y se instala con ILION. Solo AMD RDNA 3 / RDNA 4.",
-            dlss4Folder is not null && !rdna ? Level.Warn : null, 12.5));
-        ((FrameworkElement)box.Children[^1]).Margin = new Thickness(0, 10, 0, 0);
-        return box;
     }
 
     private void SelectGame(LibraryGame g)
@@ -593,11 +566,11 @@ public partial class MainWindow : Window
         foreach (var i in ModBatch.Analyze(requests, exeDir)) notes.Add((i.Blocking ? "No se instala " : "") + i.Mod + ": " + i.Message);
         foreach (var r in requests.Where(r => r.Proxy is not null)) notes.Add($"{r.Mod.Name} se carga como {r.Proxy}.");
         if (NrWarning(requests.Select(r => r.Mod.Name)) is { } nr) notes.Add(nr);
-        if (dlss4Folder is not null) notes.Add("DLSS 4 Modelo K se copia desde tu carpeta local (instalación local).");
         notes.Add("Antes de escribir se guarda una copia de todo lo que se sustituya; ningún archivo del juego se sobrescribe. Todo se puede restaurar desde «Verificar y reparar».");
         var lines = new List<(string, string)> { ("Juego", game.Name), ("Carpeta", exeDir), ("Base", $"OptiScaler f6f75dd (+ FidelityFX 2.4.0{(withStreamline ? ", Streamline 2.14.16" : "")})"),
-            ("Motor", $"OptiScaler ILION {src.Version} como {proxy}" + (src.Remote ? " (GitHub oficial)" : "")), ("Variantes", withVariants ? "FSR 4, XeMFG, OptiPatcher" : "no"), ("DLSS 4 local", dlss4Folder is null ? "no" : "sí"), ("Mods", requests.Count == 0 ? "ninguno" : string.Join(", ", requests.Select(r => r.Mod.Name))) };
+            ("Motor", $"OptiScaler ILION {src.Version} como {proxy}" + (src.Remote ? " (GitHub oficial)" : "")), ("Variantes", withVariants ? "FSR 4, XeMFG, OptiPatcher" : "no"), ("Mods", requests.Count == 0 ? "ninguno" : string.Join(", ", requests.Select(r => r.Mod.Name))) };
         if (!Confirm.Ask(this, "Instalación nueva", [.. lines], string.Join("\n\n", notes), "Instalar")) { Say("Instalación cancelada.", Level.Info); return; }
+        if (!AcceptNvidia(requests)) { Say("Instalación cancelada.", Level.Info); return; }
         await RunNew(game, exeDir, src, requests);
     }
 
@@ -623,9 +596,6 @@ public partial class MainWindow : Window
         var failed = new List<(string, string)>();
         if (result.Error is { } err) failed.Add(("Instalación", err));
         failed.AddRange(result.Mods?.Failed ?? []);
-        if (result.Engine is not null && dlss4Folder is { } d4)
-            try { var op = await Task.Run(() => engine.InstallDlss4Local(g, dir, d4)); installed.Add(op.Label); }
-            catch (Exception e) when (e is not OutOfMemoryException) { LogError("DLSS 4 Modelo K", e); failed.Add(("DLSS 4 Modelo K (local)", ModBatch.Friendly(e))); }
         lock (gameInfo) gameInfo.Remove(SetupEngine.GameId(g));
         if (failed.Count > 0) Log($"Instalación nueva {g.Name}: fallos {string.Join(" | ", failed.Select(f => f.Item1 + ": " + f.Item2))}");
         window.Retry += () => { if (result.Engine is null) _ = RunNew(g, dir, src, requests); else _ = RunMods(g, dir, [.. requests.Where(r => failed.Any(f => f.Item1 == r.Mod.Name))]); };
@@ -722,7 +692,8 @@ public partial class MainWindow : Window
         var (ok, notes) = engine.CheckUpdate(info.ExeDir, info.Opti, src);
         if (!ok) { Confirm.Info(this, "No se puede actualizar solo la DLL", string.Join("\n\n", notes), error: true); return; }
         if (!Confirm.Ask(this, "Actualizar ILION", [("Juego", g.Name), ("DLL actual", Path.GetFileName(info.Opti.Binary!)), ("Nueva", $"OptiScaler ILION {src.Version}")],
-            string.Join("\n\n", notes.Prepend("Solo se sustituye la DLL del motor; la base, los mods y la configuración se conservan. Se guarda una copia de la DLL actual (restaurable).")), "Actualizar")) return;
+            string.Join("\n\n", notes.Prepend("Se sustituye la DLL del motor y se añade ÓRBITA, el generador de ILION, si el juego no la tiene; la base, los mods y la configuración se conservan. Se guarda una copia de la DLL actual (restaurable).")), "Actualizar")) return;
+        InstallableMod? orbita = null;
         try
         {
             busy = true;
@@ -732,9 +703,11 @@ public partial class MainWindow : Window
             Log($"Actualizado {g.Name}: {op.Label}" + (oldNr.Length > 0 ? $" · Neural Rendering anterior retirado: {string.Join(", ", oldNr)}" : ""));
             lock (gameInfo) gameInfo.Remove(SetupEngine.GameId(g));
             Say($"ILION actualizado en {g.Name}: {op.Label}.");
+            orbita = engine.MissingOrbita(info.ExeDir, info.Api, src.Version);
         }
         catch (Exception e) when (e is not OutOfMemoryException) { LogError("Actualizar ILION", e); Confirm.Info(this, "Actualizar ILION", ModBatch.Friendly(e), error: true); }
         finally { busy = false; }
+        if (orbita is not null) await RunMods(g, info.ExeDir, [new BatchRequest(orbita)]); // el generador propio de ILION 1.5.9
         ShowMode();
     }
 
@@ -781,14 +754,6 @@ public partial class MainWindow : Window
         var incomplete = engine.Installable().Where(r => ModInstaller.Installed(r, info.ExeDir) && ModRequirements.Missing(r, info.ExeDir).Length > 0).ToList();
         repair.Children.Add(Key($"Completar mods ({incomplete.Count})", () => RunMods(verifyGame, info.ExeDir, [.. incomplete.Select(r => new BatchRequest(r))]), 220));
         ((Button)repair.Children[0]).IsEnabled = missing > 0; ((Button)repair.Children[1]).IsEnabled = different > 0; ((Button)repair.Children[2]).IsEnabled = incomplete.Count > 0;
-        repair.Children.Add(Key(SetupEngine.Dlss4Installed(info.ExeDir) ? "DLSS 4 Modelo K (local): reinstalar…" : "DLSS 4 Modelo K (local)…", () =>
-        {
-            var dialog = new OpenFolderDialog { Title = "Carpeta Modelo_K de tu copia de ILION" };
-            if (dialog.ShowDialog(this) != true) return Task.CompletedTask;
-            try { var op = engine.InstallDlss4Local(verifyGame, info.ExeDir, dialog.FolderName); Log(op.Label); Say($"{op.Label} en {verifyGame.Name}."); }
-            catch (Exception e) when (e is not OutOfMemoryException) { LogError("DLSS 4 Modelo K", e); Confirm.Info(this, "DLSS 4 Modelo K", ModBatch.Friendly(e), error: true); }
-            verifyItems = null; ShowMode(); return Task.CompletedTask;
-        }, 300));
         Page.Children.Add(Section("REPARAR", repair));
         var updates = engine.ModUpdates(verifyGame, info.ExeDir);
         if (updates.Length > 0) Page.Children.Add(Section("ACTUALIZACIONES DE MODS", UpdatesBox(verifyGame, info.ExeDir, updates), $"{updates.Length} con una versión aprobada distinta"));
@@ -862,6 +827,7 @@ public partial class MainWindow : Window
             foreach (var issue in ModBatch.Analyze(requests, dir)) notes.Add((issue.Blocking ? "No se instala " : "") + issue.Mod + ": " + issue.Message);
             if (NrWarning(requests.Select(r => r.Mod.Name)) is { } nr) notes.Add(nr);
             if (!Confirm.Ask(this, "Añadir mods", [("Juego", g.Name), ("Mods", string.Join(", ", requests.Select(r => r.Mod.Name)))], string.Join("\n\n", notes), "Instalar")) return Task.CompletedTask;
+            if (!AcceptNvidia(requests)) return Task.CompletedTask;
             return RunMods(g, dir, requests).ContinueWith(_ => Dispatcher.Invoke(() => { verifyItems = null; ShowMode(); }));
         }, 240, primary: true);
         go.Margin = new Thickness(0, 6, 0, 0); go.HorizontalAlignment = HorizontalAlignment.Left;
@@ -884,6 +850,23 @@ public partial class MainWindow : Window
             requests.Add(new(item.Recipe, p));
         }
         return requests;
+    }
+
+    /// <summary>D4R (DLSS para AMD): la persona acepta aquí las licencias de NVIDIA antes de descargar sus archivos. Una sola vez por PC.</summary>
+    private bool AcceptNvidia(IEnumerable<BatchRequest> requests)
+    {
+        if (!D4rPlugin.NeedsConsent(requests.Select(r => r.Mod))) return true;
+        var box = new StackPanel();
+        box.Children.Add(Note("DLSS para AMD usa los archivos oficiales de DLSS. Se descargan de los servidores de NVIDIA a tu PC (casi 1,1 GB, una sola vez): ni ILION ni Setup los incluyen. Hacen falta 5 GB libres y varios minutos la primera vez.", null, 13));
+        foreach (var (text, url) in new[] { ("Licencia de DLSS", D4rPlugin.DlssLicense), ("Licencia de los controladores de NVIDIA", D4rPlugin.DriverLicense) })
+        {
+            var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(text)) { NavigateUri = new Uri(url), Foreground = Ui.B("B.Accent") };
+            link.RequestNavigate += (_, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } };
+            box.Children.Add(new TextBlock(link) { FontSize = 13.5, Margin = new Thickness(0, 10, 0, 0) });
+        }
+        var agree = new CheckBox { Style = Ui.S("Check"), Content = "He leído y acepto las licencias de NVIDIA", Margin = new Thickness(0, 16, 0, 0) };
+        box.Children.Add(agree);
+        return D4rPlugin.Accepted = Confirm.Form(this, "DLSS para AMD: licencias de NVIDIA", box, "Aceptar y descargar", () => agree.IsChecked == true ? null : "Marca la casilla para continuar.");
     }
 
     /// <summary>Aviso único para lo que usa DLSS Neural Rendering: el archivo oficial de NVIDIA lo pone el usuario.</summary>

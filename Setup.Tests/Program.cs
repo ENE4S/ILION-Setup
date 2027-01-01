@@ -316,12 +316,6 @@ Check(variants.Length == 9 && variants.All(c => c.State == BaseState.Ok),
     Check(r.Error is null && r.Engine is not null && ComponentUpdateService.Sha256(Path.Combine(gitDir, "dxgi.dll")) == baseManifest.Engine.Sha256
           && ComponentUpdateService.Sha256(Path.Combine(gitDir, "OptiScaler.ini")) == iniSha,
         "Instalación nueva con el motor de GitHub: DLL e INI publicados en el juego" + (r.Error is null ? "" : " · " + r.Error));
-    var d4r = SetupEngine.FindD4r(reference);
-    Check(d4r is not null && !SetupEngine.Dlss4Installed(gitDir), "DLSS 4 Modelo K: se encuentra en la copia local (d4r.ini)");
-    var d4op = engine.InstallDlss4Local(gitGame, gitDir, d4r!);
-    Check(SetupEngine.Dlss4Installed(gitDir) && File.Exists(Path.Combine(gitDir, "ILION", "Escaladores", "DLSS4", "Modelo_K", "nvngx_dlss.dll")), "DLSS 4 Modelo K: instalación local desde la copia del usuario");
-    engine.Operations.Restore(d4op);
-    Check(!SetupEngine.Dlss4Installed(gitDir), "DLSS 4 Modelo K: restaurable");
     engine.Installer.Uninstall(SetupEngine.GameId(gitGame), keepIni: false);
     Check(Snap(gitRoot).SequenceEqual(gitClean), "Motor de GitHub: desinstalar deja el juego como estaba");
 }
@@ -613,6 +607,58 @@ if (File.Exists(privateKey))
           && engine.Resolve(rdna3, "DirectX 12", "1.5.5").Single(i => i.Entry.Id == "noexcuse-fg").Compat == Compat.Incompatible
           && engine.Resolve(rtx30, "DirectX 12", "1.5.6").Single(i => i.Entry.Id == "noexcuse-fg").Compat == Compat.Incompatible
           && engine.Resolve(rdna3, "DirectX 12", "1.5.6").Single(i => i.Entry.Id == "noexcuse-fg") is { Compat: not Compat.Incompatible, Preselect: false }, "NoExcuse-FG: solo Radeon RX 6000 a 9000, DirectX 12 e ILION 1.5.6; nunca marcado de antemano");
+}
+// Setup 0.5.0 — ÓRBITA (receta por datos), una versión de Mochizuki por arquitectura, DLSSG-XeFG build-37 y DLSS para AMD (D4R)
+{
+    var rdna4 = new GpuArch("rdna4", "amd", "RDNA 4", "");
+    string[] Nr(GpuArch? a) => [.. engine.Resolve(a, "DirectX 12", "1.5.9").Where(i => i.Entry.Id.StartsWith("nr-")).Select(i => i.Entry.Id)];
+    Check(Nr(rdna3) is ["nr-mochizuki-012"] && Nr(rdna4) is ["nr-mochizuki"] && Nr(null) is ["nr-mochizuki"] && Nr(rtx30).Length == 0, "Neural Rendering: 0.1.2 en RDNA 3, 0.1.1 en RDNA 4, nada en RTX");
+    Check(engine.Resolve(rtx30, "DirectX 12", "1.5.9").Single(i => i.Entry.Id == "orbita") is { Compat: Compat.Compatible, Preselect: true }
+          && engine.Resolve(rdna3, "DirectX 12", "1.5.8").Single(i => i.Entry.Id == "orbita").Compat == Compat.Incompatible
+          && engine.Resolve(rdna3, "Vulkan", "1.5.9").Single(i => i.Entry.Id == "orbita").Compat == Compat.Incompatible, "ÓRBITA: recomendada en cualquier GPU con ILION 1.5.9 y DirectX 12");
+    Check(engine.Resolve(rtx30, "DirectX 12", "1.5.9").Single(i => i.Entry.Id == "d4r").Compat == Compat.Incompatible && engine.Resolve(rdna3, "DirectX 12", "1.5.9").Single(i => i.Entry.Id == "d4r") is { Compat: Compat.Warning, Preselect: false },
+        "DLSS para AMD: opcional en RDNA 3 y 4, no en NVIDIA");
+    D4rPlugin.Accepted = false;
+    Check(!D4rPlugin.NeedsConsent([SetupEngine.RecipeFor(catalog.Mods.Single(m => m.Id == "xmx"))!]) && D4rPlugin.Skip(@"d4r\install.ps1") && D4rPlugin.Skip(@"d4r\python\a.zip") && !D4rPlugin.Skip(@"d4r\licenses\d4r-LICENSE.txt") && !D4rPlugin.Skip("d4r.asi") && D4rPlugin.Skip("OptiPatcher.asi"), "DLSS para AMD: solo se copia lo que usa el juego");
+    if (!noNetwork)
+    {
+        var nRoot = Path.Combine(lab, "JuegoNuevos");
+        if (Directory.Exists(nRoot)) Directory.Delete(nRoot, true);
+        var nDir = Directory.CreateDirectory(Path.Combine(nRoot, "bin")).FullName;
+        var nExe = Path.Combine(nDir, "JuegoNuevos.exe");
+        File.Copy(Path.Combine(reference, "OptiScaler", "plugins", "OptiPatcher.asi"), nExe);
+        File.Copy(Path.Combine(reference, "dxgi.dll"), Path.Combine(nDir, "dxgi.dll"));
+        File.WriteAllText(Path.Combine(nDir, "OptiScaler.ini"), "[Upscalers]\r\nDx12Upscaler=auto\r\n");
+        manual.Add(nExe);
+        var nGame = manual.Scan().Games.Single(x => x.Executable == nExe); var nId = SetupEngine.GameId(nGame);
+        var nBefore = Snap(nRoot);
+        engine.Arch = rdna3;
+        Check(engine.MissingOrbita(nDir, "DirectX 12", "1.5.9") is not null, "ÓRBITA: al actualizar ILION se añade si falta");
+        var ids = new List<string> { "orbita", "fakemichau" }; if (D4rPlugin.NvidiaReady) ids.Add("d4r"); else Console.WriteLine("[--] D4R: sin los archivos de NVIDIA aceptados en este PC; instalación omitida");
+        // La red de NVIDIA, de una copia de este PC (ILION_NVNGX_DLSSNR): las redes de Mochizuki 0.1.2 se construyen con su propia herramienta
+        var nrDll = Environment.GetEnvironmentVariable("ILION_NVNGX_DLSSNR") ?? ""; if (File.Exists(nrDll)) ids.Add("nr-mochizuki-012");
+        var t1 = DateTime.Now; var nSteps = new List<ModProgress>();
+        var nRun = await ModBatch.RunAsync(new ModInstaller(http, dataDir, engine.Operations), engine.Operations, engine.Updates, nId, nDir, [.. ids.Select(id => new BatchRequest(SetupEngine.RecipeFor(catalog.Mods.Single(m => m.Id == id))!))], File.Exists(nrDll) ? [reference, Path.GetDirectoryName(nrDll)!] : [reference], new Sync<ModProgress>(nSteps.Add), default);
+        Console.WriteLine($"   {string.Join(", ", nRun.Installed)} en {(DateTime.Now - t1).TotalSeconds:0} s · {string.Join(" | ", nRun.Failed.Select(f => f.Error))}");
+        Check(nRun.Installed.Length == ids.Count && File.Exists(Path.Combine(nDir, @"OptiScaler\custom\ORBITA\dlssg\nvngx_dlssg.dll")) && File.Exists(Path.Combine(nDir, @"OptiScaler\custom\ORBITA\LICENCIA-ORBITA.txt"))
+              && File.Exists(Path.Combine(nDir, @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll")) && engine.MissingOrbita(nDir, "DirectX 12", "1.5.9") is null, "ÓRBITA y DLSSG-XeFG build-37: cada uno en la carpeta que lee ILION");
+        if (ids.Contains("nr-mochizuki-012"))
+            Check(File.Exists(Path.Combine(nDir, @"ILION\NR\Mochizuki\0.1.2-alpha-hotfix\dlssnr-amd.asi")) && Directory.GetFiles(Path.Combine(nDir, MochiModels.GameFolder), "*OPTIMIZED.bin").Length == 2 && !File.Exists(Path.Combine(nDir, "nvngx_dlssnr.dll")), "Mochizuki 0.1.2: sus redes se construyen en este PC y quedan en su carpeta");
+        if (ids.Contains("d4r"))
+        {
+            var d = Path.Combine(nDir, @"OptiScaler\plugins");
+            Check(new[] { "d4r.asi", @"d4r\nvngx.dll", @"d4r\nvngx_dlss.dll", @"d4r\ngx\_nvngx.dll", @"d4r\d4r.ini", @"d4r\licenses\d4r-LICENSE.txt" }.All(f => File.Exists(Path.Combine(d, f))) && Directory.Exists(Path.Combine(d, @"d4r\engine\k"))
+                  && !File.Exists(Path.Combine(d, @"d4r\install.ps1")) && !Directory.Exists(Path.Combine(d, @"d4r\python")), "DLSS para AMD: completo, con sus modelos y sin las herramientas de instalación");
+            Check(File.ReadAllText(Path.Combine(nDir, "OptiScaler.ini")) == "[Upscalers]\r\nDx12Upscaler=auto\r\n" && !Directory.EnumerateFiles(nDir, "*.d4r-backup*").Any(), "DLSS para AMD: la configuración del usuario no se toca");
+            File.WriteAllText(Path.Combine(d, @"d4r\d4r_nvngx.log"), "x");
+            var dMod = SetupEngine.RecipeFor(catalog.Mods.Single(m => m.Id == "d4r"))!;
+            ModBatch.RestoreMod(engine.Operations, nId, nDir, ModBatch.InstallOf(engine.Operations, nId, dMod)!, dMod);
+            Check(!Directory.Exists(Path.Combine(d, "d4r")) && !File.Exists(Path.Combine(d, "d4r.asi")) && ModInstaller.Installed(SetupEngine.RecipeFor(catalog.Mods.Single(m => m.Id == "orbita"))!, nDir), "DLSS para AMD: «Quitar» lo retira entero y deja los demás mods");
+        }
+        ModBatch.RestoreBatch(engine.Operations, nId, nRun.BatchId);
+        Directory.CreateDirectory(Path.Combine(nDir, "OptiScaler"));
+        Check(Snap(nRoot).SequenceEqual(nBefore), "Los mods nuevos se deshacen y el juego queda como estaba");
+    }
 }
 Check(Snap(reference).SequenceEqual(referenceBefore), "El paquete de referencia no se modificó");
 // Setup 0.4.6: la nvngx_dlssnr.dll de Neural Rendering por huella exacta (la extracción de Mochizuki sale con «código 1» con otra)

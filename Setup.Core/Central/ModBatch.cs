@@ -93,6 +93,11 @@ public static class ModBatch
                             line.StartsWith("NoExcuse-FG:") ? "Preparando los programas para tu GPU" : line, detail: line));
                         download = await Task.Run(() => installer.PrepareNoExcuseAsync(download, exeDir, ne, token), token);
                     }
+                    if (mod.D4r)
+                    {
+                        var d4r = new Progress<string>(line => { var (stage, message) = D4rPlugin.Describe(line); Report(mod.Name, stage, BuildFraction(line), message, detail: line); });
+                        download = await Task.Run(() => installer.PrepareD4rAsync(download, exeDir, d4r, token), token);
+                    }
                     Report(mod.Name, "Preparando", null, "Comprobando qué archivos van y dónde");
                     var plan = ModInstaller.Plan(mod, download, exeDir, request.Proxy, request.Updating);
                     prepared.Add((request, download, plan));
@@ -240,6 +245,9 @@ public static class ModBatch
         if (operations.CanRestore(modOp) is { } why) throw new InvalidOperationException(why);
         // Neural Rendering: primero lo que ILION creó al usarlo (enlace, ajustes, modelos enlazados), para que sus carpetas queden vacías
         var cleaned = mod.NrModels ? MochiModels.CleanAfterRemoval(exeDir) : [];
+        // D4R escribe su registro en su carpeta: fuera, para que no quede vacía a medias
+        if (mod.D4r && Directory.Exists(Path.Combine(exeDir, D4rPlugin.Folder, "d4r")))
+            foreach (var log in Directory.EnumerateFiles(Path.Combine(exeDir, D4rPlugin.Folder, "d4r"), "*.log")) try { File.Delete(log); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         operations.Restore(modOp);
         var done = new List<string> { modOp.Label };
         if (cleaned.Length > 0) done.Add("Creado por ILION al usarlo: " + string.Join(", ", cleaned));

@@ -179,6 +179,7 @@ public partial class MainWindow
         if (!Confirm.Ask(this, updates.Count == 1 ? "Actualizar mod" : "Actualizar mods", [("Juego", g.Name), .. lines],
             "Se descarga y comprueba cada paquete antes de tocar el juego. Lo que se sustituye o se retira queda guardado: «Deshacer cambios» devuelve la versión anterior. " +
             "Si un mod no queda completo, se vuelve solo a la versión anterior. Cierra el juego antes de seguir.", "Actualizar")) return;
+        if (!AcceptNvidia(updates.Select(u => new BatchRequest(u.Recipe)))) return;
         busy = true; writing = false; cts = new CancellationTokenSource();
         var token = cts.Token;
         var window = InstallProgress.Open(this, updates.Count, () => !writing);

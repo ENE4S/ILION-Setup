@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "nota": "Compatibilidad por arquitectura (revisada con el usuario 2026-11-12). Fuentes: código de ILION (IlionCommunity.h), correcciones del usuario, README de cada mod en GitHub, RHI y la wiki de OptiScaler. Estados: si = funciona; no = se oculta; con:X = funciona con X; ? = sin datos (se muestra marcado). Claves: id de arquitectura (los mismos que ILION), grupo rtx, marca (amd, nvidia, intel) o *. Gana la más concreta. d4r no está aquí: va en el paquete de ILION y solo se instala en AMD RDNA 3 / RDNA 4.",
+  "nota": "Compatibilidad por arquitectura (revisada con el usuario 2026-11-12). Fuentes: código de ILION (IlionCommunity.h), correcciones del usuario, README de cada mod en GitHub, RHI y la wiki de OptiScaler. Estados: si = funciona; no = se oculta; con:X = funciona con X; ? = sin datos (se muestra marcado). Claves: id de arquitectura (los mismos que ILION), grupo rtx, marca (amd, nvidia, intel) o *. Gana la más concreta. D4R no está aquí: es un mod opcional del catálogo, solo para AMD RDNA 3 / RDNA 4.",
   "arquitecturas": [
     {
       "id": "rdna4",

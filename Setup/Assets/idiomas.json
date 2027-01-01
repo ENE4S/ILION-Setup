@@ -364,16 +364,6 @@
   "Папка",
   "Folder"
  ],
- "Carpeta Modelo_K de tu copia de ILION": [
-  "Pasta Modelo_K da sua cópia do ILION",
-  "Папка Modelo_K вашей копии ILION",
-  "Modelo_K folder from your ILION copy"
- ],
- "Carpeta Modelo_K de tu copia de ILION (ILION › Escaladores › DLSS4 › Modelo_K)": [
-  "Pasta Modelo_K da sua cópia do ILION (ILION › Escaladores › DLSS4 › Modelo_K)",
-  "Папка Modelo_K вашей копии ILION (ILION › Escaladores › DLSS4 › Modelo_K)",
-  "Modelo_K folder from your ILION copy (ILION › Escaladores › DLSS4 › Modelo_K)"
- ],
  "Carpeta del ejecutable del juego": [
   "Pasta do executável do jogo",
   "Папка исполняемого файла игры",
@@ -529,30 +519,10 @@
   "DLSS 4 Модель K (локальная установка)",
   "DLSS 4 Model K (local installation)"
  ],
- "DLSS 4 Modelo K (local): reinstalar…": [
-  "DLSS 4 Modelo K (local): reinstalar…",
-  "DLSS 4 Модель K (локально): переустановить…",
-  "DLSS 4 Model K (local): reinstall…"
- ],
- "DLSS 4 Modelo K (local)…": [
-  "DLSS 4 Modelo K (local)…",
-  "DLSS 4 Модель K (локально)…",
-  "DLSS 4 Model K (local)…"
- ],
  "DLSS 4 Modelo K desde tu copia ({0} archivos)": [
   "DLSS 4 Modelo K da sua cópia ({0} arquivos)",
   "DLSS 4 Модель K из вашей копии ({0} файлов)",
   "DLSS 4 Model K from your copy ({0} files)"
- ],
- "DLSS 4 Modelo K se copia desde tu carpeta local (instalación local).": [
-  "O DLSS 4 Modelo K é copiado da sua pasta local (instalação local).",
-  "DLSS 4 Модель K копируется из вашей локальной папки (локальная установка).",
-  "DLSS 4 Model K is copied from your local folder (local installation)."
- ],
- "DLSS 4 Modelo K (d4r) · instalación local": [
-  "DLSS 4 Modelo K (d4r) · instalação local",
-  "DLSS 4 Модель K (d4r) · локальная установка",
-  "DLSS 4 Model K (d4r) · local installation"
  ],
  "DLSS 4 local": [
   "DLSS 4 local",
@@ -808,11 +778,6 @@
   "Escolha um nome de proxy da lista.",
   "Выберите имя прокси из списка.",
   "Choose a proxy name from the list."
- ],
- "En esa carpeta no está DLSS 4 Modelo K (falta d4r.ini).": [
-  "Essa pasta não tem o DLSS 4 Modelo K (falta d4r.ini).",
-  "В этой папке нет DLSS 4 Модель K (нет d4r.ini).",
-  "That folder doesn't have DLSS 4 Model K (d4r.ini is missing)."
  ],
  "En esa carpeta no hay ningún ejecutable. OptiScaler va junto al .exe del juego.": [
   "Essa pasta não tem nenhum executável. O OptiScaler fica junto ao .exe do jogo.",
@@ -1183,11 +1148,6 @@
   "A versão {0} não ficou completa (falta {1}): voltou-se à versão anterior.",
   "Версия {0} неполная (нет {1}): возвращена прежняя версия.",
   "Version {0} wasn't complete ({1} missing): the previous version was restored."
- ],
- "Lleva DLL propietarias de NVIDIA, que no se pueden redistribuir: Setup no las descarga. Si tienes tu copia (carpeta Modelo_K), elígela y se instala con ILION. Solo AMD RDNA 3 / RDNA 4.": [
-  "Contém DLLs proprietárias da NVIDIA, que não podem ser redistribuídas: o Setup não as baixa. Se você tiver sua cópia (pasta Modelo_K), escolha-a e ela será instalada com o ILION. Só AMD RDNA 3 / RDNA 4.",
-  "Содержит проприетарные DLL NVIDIA, которые нельзя распространять: Setup их не скачивает. Если у вас есть своя копия (папка Modelo_K), выберите её — она установится вместе с ILION. Только AMD RDNA 3 / RDNA 4.",
-  "It contains proprietary NVIDIA DLLs that can't be redistributed: Setup doesn't download them. If you have your copy (Modelo_K folder), choose it and it's installed with ILION. AMD RDNA 3 / RDNA 4 only."
  ],
  "Lo instalado se puede restaurar desde «Verificar y reparar». Revisa lo que no se instaló:": [
   "O que foi instalado pode ser restaurado em «Verificar e reparar». Veja o que não foi instalado:",
@@ -1653,11 +1613,6 @@
   "Só DirectX 12; o jogo parece {0}.",
   "Только DirectX 12; игра, похоже, {0}.",
   "DirectX 12 only; the game looks like {0}."
- ],
- "Solo se sustituye la DLL del motor; la base, los mods y la configuración se conservan. Se guarda una copia de la DLL actual (restaurable).": [
-  "Só a DLL do motor é substituída; a base, os mods e a configuração são mantidos. É guardada uma cópia da DLL atual (restaurável).",
-  "Заменяется только DLL движка; база, моды и настройки сохраняются. Копия текущей DLL сохраняется (можно восстановить).",
-  "Only the engine DLL is replaced; the base, mods and configuration are kept. A copy of the current DLL is saved (restorable)."
  ],
  "Streamline 2.14.1 de NVIDIA (entradas DLSS; 276 MB la primera vez)": [
   "Streamline 2.14.1 da NVIDIA (entradas DLSS; 276 MB na primeira vez)",
@@ -2174,11 +2129,6 @@
   "Внутри DLL ILION; нужна только одна из сред NR.",
   "Inside the ILION DLL; it only needs one of the NR runtimes."
  ],
- "DLSS 4 Modelo K en AMD RDNA 3 / RDNA 4. Lleva DLL propietarias de NVIDIA: única instalación local (Opciones avanzadas o «Verificar y reparar»), desde tu propia copia de la carpeta Modelo_K.": [
-  "DLSS 4 Modelo K em AMD RDNA 3 / RDNA 4. Contém DLLs proprietárias da NVIDIA: única instalação local (Opções avançadas ou «Verificar e reparar»), a partir da sua própria cópia da pasta Modelo_K.",
-  "DLSS 4 Модель K на AMD RDNA 3 / RDNA 4. Содержит проприетарные DLL NVIDIA: только локальная установка (Расширенные параметры или «Проверка и восстановление») из вашей копии папки Modelo_K.",
-  "DLSS 4 Model K on AMD RDNA 3 / RDNA 4. It contains proprietary NVIDIA DLLs: local installation only (Advanced options or “Verify and repair”), from your own copy of the Modelo_K folder."
- ],
  "Integrado en la DLL de ILION: no necesita archivo aparte.": [
   "Integrado na DLL do ILION: não precisa de arquivo separado.",
   "Встроен в DLL ILION: отдельный файл не нужен.",
@@ -2463,5 +2413,75 @@
   "O preparador do NoExcuse-FG não terminou bem (código {0}). Não é instalado.",
   "Подготовка NoExcuse-FG завершилась с ошибкой (код {0}). Не устанавливается.",
   "NoExcuse-FG's preparation didn't finish properly (code {0}). It isn't installed."
+ ],
+ "Se sustituye la DLL del motor y se añade ÓRBITA, el generador de ILION, si el juego no la tiene; la base, los mods y la configuración se conservan. Se guarda una copia de la DLL actual (restaurable).": [
+  "A DLL do motor é substituída e adiciona-se o ÓRBITA, o gerador do ILION, se o jogo não o tiver; a base, os mods e a configuração são mantidos. Guarda-se uma cópia da DLL atual (restaurável).",
+  "DLL движка заменяется и добавляется ÓRBITA, генератор ILION, если его нет в игре; база, моды и настройки сохраняются. Копия текущей DLL сохраняется (можно восстановить).",
+  "The engine DLL is replaced and ÓRBITA, ILION's generator, is added if the game doesn't have it; the base, the mods and the settings are kept. A copy of the current DLL is saved (restorable)."
+ ],
+ "DLSS para AMD usa los archivos oficiales de DLSS. Se descargan de los servidores de NVIDIA a tu PC (casi 1,1 GB, una sola vez): ni ILION ni Setup los incluyen. Hacen falta 5 GB libres y varios minutos la primera vez.": [
+  "O DLSS para AMD usa os arquivos oficiais de DLSS. São baixados dos servidores da NVIDIA para o seu PC (quase 1,1 GB, uma única vez): nem o ILION nem o Setup os incluem. São necessários 5 GB livres e vários minutos na primeira vez.",
+  "DLSS для AMD использует официальные файлы DLSS. Они загружаются с серверов NVIDIA на ваш ПК (почти 1,1 ГБ, один раз): ни ILION, ни Setup их не содержат. В первый раз нужно 5 ГБ свободного места и несколько минут.",
+  "DLSS for AMD uses the official DLSS files. They're downloaded from NVIDIA's servers to your PC (almost 1.1 GB, once): neither ILION nor Setup includes them. The first time needs 5 GB free and several minutes."
+ ],
+ "Licencia de DLSS": [
+  "Licença do DLSS",
+  "Лицензия DLSS",
+  "DLSS license"
+ ],
+ "Licencia de los controladores de NVIDIA": [
+  "Licença dos drivers da NVIDIA",
+  "Лицензия драйверов NVIDIA",
+  "NVIDIA driver license"
+ ],
+ "He leído y acepto las licencias de NVIDIA": [
+  "Li e aceito as licenças da NVIDIA",
+  "Я прочитал(а) и принимаю лицензии NVIDIA",
+  "I have read and accept NVIDIA's licenses"
+ ],
+ "DLSS para AMD: licencias de NVIDIA": [
+  "DLSS para AMD: licenças da NVIDIA",
+  "DLSS для AMD: лицензии NVIDIA",
+  "DLSS for AMD: NVIDIA's licenses"
+ ],
+ "Aceptar y descargar": [
+  "Aceitar e baixar",
+  "Принять и загрузить",
+  "Accept and download"
+ ],
+ "Marca la casilla para continuar.": [
+  "Marque a caixa para continuar.",
+  "Отметьте флажок, чтобы продолжить.",
+  "Tick the box to continue."
+ ],
+ "Descargando el controlador de NVIDIA (casi 1 GB, una sola vez)": [
+  "Baixando o driver da NVIDIA (quase 1 GB, uma única vez)",
+  "Загрузка драйвера NVIDIA (почти 1 ГБ, один раз)",
+  "Downloading the NVIDIA driver (almost 1 GB, once)"
+ ],
+ "Descargando los archivos de DLSS de NVIDIA": [
+  "Baixando os arquivos de DLSS da NVIDIA",
+  "Загрузка файлов DLSS от NVIDIA",
+  "Downloading NVIDIA's DLSS files"
+ ],
+ "Preparando los modelos de DLSS para tu GPU (varios minutos la primera vez)": [
+  "Preparando os modelos de DLSS para a sua GPU (vários minutos na primeira vez)",
+  "Подготовка моделей DLSS для вашей GPU (в первый раз несколько минут)",
+  "Preparing the DLSS models for your GPU (several minutes the first time)"
+ ],
+ "DLSS para AMD necesita archivos de NVIDIA: acepta sus licencias para descargarlos.": [
+  "O DLSS para AMD precisa de arquivos da NVIDIA: aceite as licenças para baixá-los.",
+  "Для DLSS на AMD нужны файлы NVIDIA: примите её лицензии, чтобы загрузить их.",
+  "DLSS for AMD needs NVIDIA files: accept its licenses to download them."
+ ],
+ "DLSS para AMD va encima de ILION: instálalo primero en este juego.": [
+  "O DLSS para AMD funciona sobre o ILION: instale-o primeiro neste jogo.",
+  "DLSS для AMD работает поверх ILION: сначала установите его в эту игру.",
+  "DLSS for AMD runs on top of ILION: install it in this game first."
+ ],
+ "Preparando DLSS para AMD con el instalador de su autor…": [
+  "Preparando o DLSS para AMD com o instalador do autor…",
+  "Подготовка DLSS для AMD установщиком автора…",
+  "Preparing DLSS for AMD with its author's installer…"
  ]
 }

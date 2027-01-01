@@ -66,7 +66,9 @@ public sealed record CatalogEntry(
     [property: JsonPropertyName("definicion")] RecipeData? Definition = null,
     [property: JsonPropertyName("setupMinimo")] string? MinSetup = null,
     // Setup 0.4.8: el nombre que se muestra, el mismo que usa el menú de ILION. «nombre» no cambia: con él registraron las instalaciones los Setup anteriores
-    [property: JsonPropertyName("titulo")] string? Title = null)
+    [property: JsonPropertyName("titulo")] string? Title = null,
+    // Setup 0.5.0: esta entrada ocupa el sitio de otra (su «id») en las GPU de su lista «para»; en las demás sigue valiendo la otra
+    [property: JsonPropertyName("sustituye")] string? Replaces = null)
 {
     [JsonIgnore] public string Shown => Title ?? Name;
 }
