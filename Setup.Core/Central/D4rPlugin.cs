@@ -1,4 +1,4 @@
-// ILION Setup 0.5.0 — D4R (countervolts, github.com/countervolts/d4r, GPL-3.0): DLSS 4 y DLSS 4.5 en Radeon RX 7000 y RX 9000.
+// ILION Setup 0.5.0 — D4R (countervolts, github.com/countervolts/d4r, GPL-3.0): DLSS 4 en Radeon RX 7000 y RX 9000.
 // Se descarga SIN modificar de su publicación oficial. Necesita archivos de NVIDIA que Setup no lleva ni reparte: los descarga de NVIDIA
 // el instalador de su autor, y solo después de que la persona acepte las licencias de NVIDIA en Setup (Accepted).
 // Ese instalador trabaja aquí sobre una carpeta de preparación, nunca sobre el juego: el resultado se copia después como cualquier otro

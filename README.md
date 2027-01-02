@@ -47,7 +47,7 @@ El ejecutable no lleva firma digital de editor, así que Windows puede mostrar �
 | Mods (XeMFG XMX, FakeMichau, ANR, MFG-Unlocker, HelixSR, DLSS for SM86…) | GitHub de cada autor, en su versión aprobada |
 | Neural Rendering de ILION (DLSSNR-AMD de Mochizuki, MIT) | Publicaciones `ilion-componentes-3` y `ilion-componentes-4` de ENE4S/Optiscaler-ILION (sin pesos de NVIDIA) |
 | ÓRBITA, el generador de ILION | Publicación `ilion-componentes-4` de ENE4S/Optiscaler-ILION |
-| DLSS 4 y 4.5 para AMD (D4R), opcional | [countervolts/d4r](https://github.com/countervolts/d4r), sin modificar. Los archivos de NVIDIA se descargan de NVIDIA cuando aceptas sus licencias |
+| DLSS 4 para AMD (D4R), opcional | [countervolts/d4r](https://github.com/countervolts/d4r), sin modificar. Los archivos de NVIDIA se descargan de NVIDIA cuando aceptas sus licencias |
 
 **Neural Rendering:** la nvngx_dlssnr.dll 310.9.16 de NVIDIA no se descarga ni se incluye. Setup la busca en tus juegos (o te la pide) y construye con ella, en tu PC, las redes que usa ILION.
 

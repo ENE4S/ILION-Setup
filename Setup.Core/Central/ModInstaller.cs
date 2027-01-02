@@ -272,7 +272,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
                    "Creado por versodv (github.com/versodv/noexcuse-fg). Se descarga sin modificar de su publicación oficial, con su permiso; su licencia, de uso personal y no comercial, se copia con él. " +
                    "En RX 6000 y RX 7000 sus programas se preparan una vez en tu PC (alrededor de un minuto).",
         },
-        // D4R (countervolts): DLSS 4 y 4.5 en Radeon como plugin de OptiScaler. ILION 1.5.9 lo muestra en Escalado (menu/ilion_d4r_models.inl)
+        // D4R (countervolts): DLSS 4 en Radeon como plugin de OptiScaler. ILION 1.5.9 lo muestra en Escalado (menu/ilion_d4r_models.inl)
         // y solo con una Radeon. Se descarga sin modificar; los archivos de NVIDIA los descarga su instalador si la persona acepta (D4rPlugin)
         new("countervolts/d4r", "D4R (DLSS para AMD)", @"^d4r-[\d.]+-windows-asi\.zip$", @"OptiScaler\plugins\d4r.asi y OptiScaler\plugins\d4r\", true,
             [new(D4rPlugin.Folder + "/**", D4rPlugin.Folder, All: true)])
@@ -281,7 +281,7 @@ public sealed class ModInstaller(HttpClient http, string dataDirectory, Operatio
             Marker = D4rPlugin.Folder + @"\d4r.asi",
             KeepIfPresent = [D4rPlugin.Folder + @"\d4r\d4r.ini"],
             Archs = ["rdna4", "rdna3"], MinIlion = "1.5.9", D4r = true,
-            Note = "En ILION 1.5.9 o posterior: Escalado › Versión = DLSS 4 o DLSS 4.5 (D4R). Solo AMD RX 7000 y RX 9000, DirectX 12. Creado por countervolts (github.com/countervolts/d4r). " +
+            Note = "En ILION 1.5.9 o posterior: Escalado › Versión = DLSS 4 · K (D4R). Solo AMD RX 7000 y RX 9000, DirectX 12. Creado por countervolts (github.com/countervolts/d4r). " +
                    "Necesita archivos de NVIDIA (casi 1,1 GB, una sola vez): se descargan de NVIDIA cuando aceptas sus licencias. Prepararlo tarda varios minutos la primera vez y ocupa cerca de 800 MB en cada juego.",
         },
         // Neural Rendering de ILION 1.5.2 o posterior: Mochizuki (DLSSNR-AMD de mochizuki0323, MIT). El paquete lo publica ILION en su GitHub con
